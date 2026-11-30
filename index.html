@@ -548,8 +548,8 @@ h1 em { color: var(--green); font-style: normal; }
   </div>
   <div id="liveResult" class="live-result" hidden><div id="liveCard" class="live-card"></div><p class="live-tap">المس أي مكان للعودة للكاميرا</p></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script>
-const SENS = { low: { blank: 0.30, gap: 0.08, review: 0.40 }, balanced: { blank: 0.22, gap: 0.065, review: 0.32 }, high: { blank: 0.14, gap: 0.05, review: 0.22 } };
+<script>
+const SENS = { low: { blank: 0.30, gap: 0.08, review: 0.40, autoFaint: 0.07 }, balanced: { blank: 0.22, gap: 0.065, review: 0.32, autoFaint: 0.05 }, high: { blank: 0.14, gap: 0.05, review: 0.22, autoFaint: 0.03 } };
 const ANSWERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
 const PAGE_W = 900;
 const PAGE_H = Math.round(PAGE_W * 1273 / 900);
@@ -1202,20 +1202,27 @@ function sampleBubbles(rectified, questions, options = {}) {
     return pixels[p] * 0.299 + pixels[p + 1] * 0.587 + pixels[p + 2] * 0.114;
   };
   const scores = [];
+  const autoScores = [];
   for (const question of questions) {
     const row = [];
+    const autoRow = [];
     const radius = Math.max(3, Math.round(question.radius));
     const diskOffsets = [];
     const paperOffsets = [];
+    const autoFillOffsets = [];
+    const autoPaperOffsets = [];
     const r2 = radius * radius;
-    for (let dy = -Math.round(radius * 1.65); dy <= Math.round(radius * 1.65); dy++) {
-      for (let dx = -Math.round(radius * 1.65); dx <= Math.round(radius * 1.65); dx++) {
+    const sampleExtent = options.autoPick ? 2.25 : 1.65;
+    for (let dy = -Math.round(radius * sampleExtent); dy <= Math.round(radius * sampleExtent); dy++) {
+      for (let dx = -Math.round(radius * sampleExtent); dx <= Math.round(radius * sampleExtent); dx++) {
         const distance = dx * dx + dy * dy;
         // نقرأ الحلقة الخارجية حتى لا تُحتسب الحروف المطبوعة داخل الدوائر كتظليل.
         // نعتمد على حلقة داخلية خارج مكان الحرف وداخل حدود الدائرة؛
         // بذلك لا تُقرأ حروف أ/ب/ج/د المطبوعة كأنها تظليل من الطالب.
         if (distance <= (radius * 0.96) ** 2 && distance >= (radius * 0.72) ** 2) diskOffsets.push([dx, dy]);
         else if (distance >= (radius * 1.2) ** 2 && distance <= (radius * 1.65) ** 2) paperOffsets.push([dx, dy]);
+        if (options.autoPick && distance <= (radius * 2.05) ** 2) autoFillOffsets.push([dx, dy]);
+        else if (options.autoPick && distance >= (radius * 2.08) ** 2 && distance <= (radius * 2.25) ** 2) autoPaperOffsets.push([dx, dy]);
       }
     }
     let cy = Math.round(PAGE_H * question.y);
@@ -1242,23 +1249,53 @@ function sampleBubbles(rectified, questions, options = {}) {
       const darkRatio = dark / diskOffsets.length;
       const softRatio = soft / diskOffsets.length;
       row.push(Math.max(darkRatio, softRatio * 0.62));
+      if (options.autoPick) {
+        const nearbyPaper = autoPaperOffsets.map(([dx, dy]) => grayAt(cx, cy, dx, dy)).sort((a, b) => a - b);
+        const autoPaperLevel = nearbyPaper[Math.floor(nearbyPaper.length * 0.6)] ?? paperLevel;
+        let inkDensity = 0;
+        for (const [dx, dy] of autoFillOffsets) {
+          const gray = grayAt(cx, cy, dx, dy);
+          inkDensity += Math.max(0, Math.min(1, (autoPaperLevel - gray) / Math.max(1, autoPaperLevel - 38)));
+        }
+        // في هذا المسار فقط نقيس مساحة أوسع تشمل الحرف المطبوع وداخل الفقاعة وحافتها،
+        // ونحتسب شدة الغمق لكل بكسل بدلاً من تصنيفه ثنائياً.
+        autoRow.push(inkDensity / Math.max(1, autoFillOffsets.length));
+      }
     }
     scores.push(row);
+    if (options.autoPick) autoScores.push(autoRow);
   }
-  return scores;
+  return options.autoPick ? { legacy: scores, auto: autoScores } : scores;
 }
 
 function classifyRows(scores) {
-  return scores.map((row, questionIndex) => {
+  const autoPick = !!document.getElementById('autoPickDarkest')?.checked;
+  const rows = autoPick && scores?.auto ? scores.auto : scores;
+  return rows.map((row, questionIndex) => {
     const ranked = row.map((score, index) => ({ score, index })).sort((a, b) => b.score - a.score);
     const [best, second] = ranked;
     const S = SENS[sensitivityEl.value] || SENS.balanced;
+    if (autoPick) {
+      if (best.score < S.autoFaint) {
+        return { question: questionIndex + 1, answer: null, status: 'blank', scores: row };
+      }
+      // لا نعتمد العلامات الخفيفة تلقائياً؛ نبقيها للمراجعة اليدوية.
+      if (best.score < S.review) {
+        return { question: questionIndex + 1, answer: null, status: 'review', scores: row };
+      }
+      const margin = best.score - (second?.score || 0);
+      const relativeMargin = margin / Math.max(best.score, 0.01);
+      // اختيار تلقائي فقط عند تفوق واضح؛ تقارب علامتين يعرض «؟».
+      if (margin < S.gap || relativeMargin < 0.22) {
+        return { question: questionIndex + 1, answer: null, status: 'ambiguous', scores: row };
+      }
+      return { question: questionIndex + 1, answer: best.index, status: 'read', scores: row };
+    }
     if (best.score < S.blank) {
       return { question: questionIndex + 1, answer: null, status: 'blank', scores: row };
     }
-    const autoPick = !!document.getElementById('autoPickDarkest')?.checked;
     // عند إيقاف الاختيار التلقائي، أي تظليل لأكثر من خيار يحتاج مراجعة يدوية،
-    // حتى لو كان أحد الخيارين أغمق بوضوح. عند تفعيله نختار الأقوى/الأغمق.
+    // حتى لو كان أحد الخيارين أغمق بوضوح.
     if (!autoPick && second.score >= S.blank) {
       return { question: questionIndex + 1, answer: null, status: 'ambiguous', scores: row };
     }
@@ -1364,7 +1401,10 @@ async function processImageSource(source, format = {}) {
       ...question,
       radius: question.radius * scanScale,
     }));
-    const scores = sampleBubbles(rectified, scanQuestions, { refine: !layout.legacy });
+    const scores = sampleBubbles(rectified, scanQuestions, {
+      refine: !layout.legacy,
+      autoPick: !!document.getElementById('autoPickDarkest')?.checked,
+    });
   return {
     answers: classifyRows(scores),
     preview: makePreview(rectified),
