@@ -73,9 +73,9 @@ h1 em { color: var(--green); font-style: normal; }
 .option-choice { flex: 1 1 0; max-width: 32px; min-width: 0; height: 29px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #6c7771; cursor: pointer; font-size: 12px; font-weight: 700; transition: .16s ease; -webkit-tap-highlight-color: transparent; }
 .option-choice:hover { background: var(--surface-soft); }
 .option-choice[aria-checked="true"] { color: #fff; background: var(--green); border-color: var(--green); box-shadow: 0 2px 6px #11746335; }
-.key-footer { min-height: 32px; display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-top: 14px; }
-.key-actions { display: flex; align-items: center; gap: 12px; }
-.key-actions .button { min-height: 38px; padding-inline: 12px; font-size: 11px; }
+.key-footer { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.key-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.key-actions .button { width: 100%; min-height: 44px; padding-inline: 8px; font-size: 12px; }
 .key-hint { color: var(--muted); font-size: 11px; }
 .key-hint.is-complete { color: var(--green); }
 .text-button { border: 0; padding: 5px 0; color: var(--muted); background: none; font-size: 12px; cursor: pointer; }
@@ -232,6 +232,10 @@ h1 em { color: var(--green); font-style: normal; }
 .form-builder-controls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
 .builder-field { min-width: 0; display: grid; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 680; }
 .builder-field input, .builder-field select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font-size: 13px; }
+.builder-field input, .builder-field select { box-sizing: border-box; height: 42px; margin: 0; -webkit-appearance: none; appearance: none; font-family: inherit; line-height: normal; text-align: center; text-align-last: center; }
+.builder-field input[type="number"] { -moz-appearance: textfield; }
+.builder-field input::-webkit-inner-spin-button, .builder-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.builder-field select { padding-left: 18px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2366726b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat left 7px center; }
 .builder-field :focus { outline: 2px solid #8cc4ad; outline-offset: 1px; }
 .builder-note { margin: -5px 0 14px; color: var(--muted); font-size: 11px; line-height: 1.7; }
 .sheet-preview-wrap { display: flex; justify-content: center; padding: 11px; background: #f3f5f2; border: 1px solid var(--line); border-radius: 13px; }
@@ -244,10 +248,12 @@ h1 em { color: var(--green); font-style: normal; }
 @media (max-width: 520px) {
   .form-builder-controls { gap: 7px; }
   .builder-field { font-size: 10px; }
-  .builder-field input, .builder-field select { padding-inline: 6px; font-size: 12px; }
+  .builder-field input, .builder-field select { padding-right: 4px; font-size: 12px; }
+  .builder-field input { padding-left: 4px; }
   .builder-footer { align-items: stretch; flex-direction: column; }
   .builder-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .builder-actions .button { width: 100%; }
+  #downloadForm { grid-column: 1 / -1; }
 }
 
 .key-grid[data-options="5"], .key-grid[data-options="6"] { column-count: 1; }
@@ -401,10 +407,10 @@ h1 em { color: var(--green); font-style: normal; }
           <label>الدرجة الكاملة للاختبار<input id="examMax" type="number" min="1" max="1000" step="0.5" inputmode="decimal" placeholder="افتراضي: عدد الأسئلة" /></label>
         </div>
         <div class="key-footer">
-          <span id="keyHint" class="key-hint">أكمل المفتاح لتفعيل التصحيح.</span>
+          <span id="keyHint" class="key-hint" hidden>المفتاح مكتمل — جاهز للتصحيح.</span>
           <div class="key-actions">
             <button id="keyCameraButton" class="button button-secondary" type="button">تصوير مفتاح الإجابة</button>
-            <button id="clearKey" class="text-button" type="button">مسح المفتاح</button>
+            <button id="clearKey" class="button button-secondary" type="button">مسح المفتاح</button>
           </div>
         </div>
       </section>
@@ -1647,7 +1653,7 @@ function updateKeyState(rerenderResults = true) {
   keyProgressEl.nextElementSibling.textContent = ` / ${arabicNumber.format(formFormat.questionCount)}`;
   answerKeyEl.setAttribute('aria-label', `مفتاح الإجابة، ${arabicNumber.format(formFormat.questionCount)} سؤالًا`);
   const complete = filled === formFormat.questionCount;
-  keyHintEl.textContent = complete ? 'المفتاح مكتمل — جاهز للتصحيح.' : 'اختر الإجابة الصحيحة لكل الأسئلة لإكمال المفتاح.';
+  keyHintEl.hidden = !complete;
   keyHintEl.classList.toggle('is-complete', complete);
   keyGateEl.hidden = complete;
   cameraButton.disabled = busy || (!complete && !activeStream);
@@ -2548,7 +2554,8 @@ function renderResults() {
     const title = document.createElement('h3');
     title.textContent = `ورقة ${arabicNumber.format(result.id)}`;
     const description = document.createElement('p');
-    description.textContent = grade.review ? 'بعض العلامات غير واضحة؛ عدّل الإجابات المميّزة ثم راجع الدرجة.' : 'القراءة مكتملة. يمكنك تعديل أي إجابة يدويًا.';
+    description.textContent = grade.review ? 'بعض العلامات غير واضحة؛ عدّل الإجابات المميّزة ثم راجع الدرجة.' : '';
+    description.hidden = !grade.review;
     const tag = document.createElement('span');
     tag.className = `result-tag${grade.review ? ' needs-review' : ''}`;
     tag.innerHTML = grade.review ? '<span aria-hidden="true">◉</span> نتيجة مؤقتة — تحتاج مراجعة' : '<span aria-hidden="true">✓</span> الدرجة جاهزة';
