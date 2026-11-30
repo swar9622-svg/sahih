@@ -146,23 +146,31 @@ h1 em { color: var(--green); font-style: normal; }
 .stat.is-review strong { color: var(--amber); }
 .result-body { display: grid; grid-template-columns: 124px minmax(0,1fr); gap: 15px; padding: 15px 18px 18px; }
 .result-preview { width: 124px; height: auto; aspect-ratio: auto; object-fit: cover; object-position: center; background: #f5f6f3; border: 1px solid var(--line); border-radius: 9px; }
-.answer-review { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; align-content: start; }
-.answer-cell { min-width: 0; display: flex; align-items: center; gap: 5px; padding: 6px 5px; border-radius: 8px; background: #f7f8f6; border: 1px solid #eef0ed; }
-.answer-cell.needs-review { background: #fffaf0; border-color: #f2dfb9; }
-.answer-cell.is-right { background: #f0f8f3; border-color: #d9ebdf; }
-.answer-cell.is-wrong { background: #fff5f2; border-color: #f3ded8; }
-.answer-cell.is-blank { color: #89928c; }
-.answer-q { width: 15px; flex: 0 0 15px; color: var(--muted); font-size: 9px; text-align: center; }
-.answer-letter { flex: 1; color: var(--ink); font-size: 10px; font-weight: 750; text-align: center; }
-.result-mark { width: 16px; flex: 0 0 16px; display: grid; place-items: center; font-size: 13px; font-weight: 900; line-height: 1; }
-.answer-cell.is-right .result-mark { color: var(--green); }
-.answer-cell.is-wrong .result-mark { color: var(--red); }
-.answer-cell.needs-review .result-mark { color: var(--amber); }
-.answer-cell.is-right .answer-letter { color: var(--green); }
-.answer-cell.is-wrong .answer-letter { color: var(--red); }
-.answer-select { min-width: 38px; max-width: 48px; height: 25px; padding: 0 3px; border: 1px solid #dfe5de; border-radius: 6px; color: var(--ink); background: #fff; font-size: 10px; text-align: center; }
+.answer-review { direction: rtl; display: grid; grid-template-columns: repeat(var(--columns,1),minmax(0,1fr)); align-items: start; border: 1px solid #cfd8d0; border-radius: 10px; overflow: hidden; background: var(--surface); }
+.answer-column { min-width: 0; align-self: stretch; }
+.answer-column + .answer-column { border-right: 2px solid #b9c5bd; }
+.answer-cell { min-width: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px; border-bottom: 1px solid #e3e8e3; }
+.answer-cell.needs-review { background: #fff4dc; }
+.answer-cell.is-right { background: #e9f6ee; }
+.answer-cell.is-wrong { background: #fdebe6; }
+.answer-q { flex: 0 0 30px; color: var(--ink); font-size: 19px; font-weight: 850; text-align: center; }
+.answer-select { flex: 0 1 64px; min-width: 0; width: 64px; height: 34px; padding: 0 4px; border: 1px solid #c9d2ca; border-radius: 7px; color: var(--ink); background: #fff; font-family: inherit; font-size: 15px; font-weight: 750; text-align: center; text-align-last: center; }
+.answer-review[data-columns="3"] .answer-cell { gap: 3px; padding-inline: 2px; }
+.answer-review[data-columns="4"] .answer-cell { gap: 1px; padding-inline: 1px; }
+.answer-review[data-columns="3"] .answer-q { flex-basis: 27px; font-size: 17px; }
+.answer-review[data-columns="4"] .answer-q { flex-basis: 25px; font-size: 16px; }
+.answer-review[data-columns="3"] .answer-select, .answer-review[data-columns="4"] .answer-select { flex-basis: 48px; padding: 0 1px; }
 .answer-select:focus { outline: 2px solid #8cc4ad; outline-offset: 1px; }
-.review-note { grid-column: 1 / -1; margin: 0; padding: 9px 10px; border-radius: 8px; color: #88601d; background: var(--amber-wash); font-size: 10px; line-height: 1.6; }
+.result-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.result-heading h3 { margin: 0; }
+.result-heading .result-tag { margin: 0; }
+.edit-result { display: flex; align-items: center; justify-content: center; min-height: 36px; margin-top: 10px; padding: 0 18px; border: 1px solid var(--green); border-radius: 9px; color: var(--green-dark); background: var(--surface); font-family: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+.edit-result[aria-expanded="true"] { color: #fff; background: var(--green); }
+.edit-panel { display: grid; gap: 10px; padding: 0 11px 14px; }
+.edit-sheet { display: block; width: 100%; max-width: 560px; height: auto; margin-inline: auto; border: 1px solid var(--line); border-radius: 9px; cursor: zoom-in; }
+.live-card .answer-review { margin-block: 10px; }
+.result-body .answer-review, .result-body .review-note { grid-column: 1 / -1; }
+.review-note { margin: 0; padding: 9px 10px; border-radius: 8px; color: #88601d; background: var(--amber-wash); font-size: 10px; line-height: 1.6; }
 .result-actions { display: flex; justify-content: flex-end; padding: 0 18px 14px; }
 .remove-result { padding: 4px 2px; border: 0; color: #89928c; background: transparent; font-size: 10px; cursor: pointer; }
 .remove-result:hover { color: var(--red); }
@@ -186,8 +194,6 @@ h1 em { color: var(--green); font-style: normal; }
   .key-item { padding: 8px 10px; }
   .result-body { grid-template-columns: 145px minmax(0,1fr); }
   .result-preview { width: 145px; height: auto; aspect-ratio: auto; }
-  .answer-review { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
-  .answer-cell { padding: 7px 6px; }
 }
 @media (max-width: 480px) {
   .shell { width: min(100% - 28px, 1050px); }
@@ -211,16 +217,13 @@ h1 em { color: var(--green); font-style: normal; }
   .score-main { font-size: 22px; }
   .result-body { grid-template-columns: 88px minmax(0,1fr); gap: 9px; padding: 12px 11px 13px; }
   .result-preview { width: 88px; height: auto; aspect-ratio: auto; }
-  .answer-review { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
-  .answer-cell { gap: 3px; padding: 5px 3px; }
-  .answer-select { min-width: 35px; }
   .result-actions { padding-inline: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 @media print {
   @page { size: A4; margin: 12mm; }
   body { background: #fff; }
-  .topbar, .intro, .form-builder-panel, .key-panel, .scan-panel, .howto, .footer, .results-heading, .result-actions, .remove-result { display: none !important; }
+  .topbar, .intro, .form-builder-panel, .key-panel, .scan-panel, .howto, .footer, .results-heading, .result-actions, .remove-result, .edit-result, .edit-panel { display: none !important; }
   .shell { width: 100%; max-width: none; }
   .results-section { display: block !important; padding: 0; }
   .results-list { display: block; }
@@ -285,6 +288,9 @@ h1 em { color: var(--green); font-style: normal; }
 .result-body .result-stats .stat strong{font-size:15px;line-height:1.15}
 .result-body .result-stats .stat span{font-size:10px;margin-top:2px;line-height:1.2}
 .result-name-strip{grid-area:name;width:100%;display:block;object-fit:fill;background:transparent;border-radius:0;border:0;max-height:110px}
+.result-card.is-editing .result-preview, .result-card.is-editing .result-name-strip { display: none; }
+.result-card.is-editing .result-body { grid-template-columns: minmax(0,1fr); grid-template-areas: "stats"; align-content: start; }
+.result-card.is-editing .result-body .result-stats { grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: 48px; height: auto; gap: 6px; }
 .result-zoom-overlay{position:fixed;inset:0;z-index:100;background:#000e;display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}
 .result-zoom-overlay img{max-width:100%;max-height:100%;object-fit:contain;cursor:default}
 @media(max-width:520px){.result-body{grid-template-columns:minmax(0,1fr) 112px;gap:8px;padding:11px}.result-preview{width:112px;max-height:220px}.result-body .result-stats{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;max-height:220px}.result-body .result-stats .stat{padding:3px 2px}.result-body .result-stats .stat strong{font-size:14px}.result-body .result-stats .stat span{font-size:9px}.result-name-strip{max-height:105px}}
@@ -292,11 +298,6 @@ h1 em { color: var(--green); font-style: normal; }
 
 /* قصاصة الاسم والفصل بكامل عرض البطاقة دون تمطيط */
 .result-body .result-name-strip{width:calc(100% + 16px);max-width:none;margin-inline:-8px;height:auto;max-height:none;aspect-ratio:73/10}
-/* خانات المراجعة: صف بعرض البطاقة كاملًا، بمسافة وفاصل بين الخانتين */
-.result-body .answer-review{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:21px;row-gap:10px}
-.result-body .answer-review .answer-cell{position:relative;gap:4px}
-.result-body .answer-review .answer-cell:nth-child(even)::before{content:"";position:absolute;top:2px;bottom:2px;right:-12px;width:2px;border-radius:2px;background:#9aa8a0}
-@media(min-width:760px){.result-body .answer-review{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
 /* ===== تحليل النتائج ===== */
@@ -1559,21 +1560,15 @@ async function renderLive() {
   liveCard.innerHTML = `<div class="live-top"><div class="live-score">${arabicNumber.format(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
   const img = document.createElement('img'); img.className = 'live-img'; img.alt = 'الورقة بعد التصحيح';
   liveCard.append(img);
-  const list = document.createElement('div'); list.className = 'live-issues';
-  r.answers.forEach((row, i) => {
-    const key = r.answerKey[i], n = arabicNumber.format(i + 1);
-    const el = document.createElement('div');
-    if (row.requiresReview) {
-      el.className = 'live-issue rv';
-      el.innerHTML = `<span>س${n}: غير واضح — اختر</span>`;
-      const sel = document.createElement('select');
-      sel.innerHTML = '<option value="?" selected disabled>؟</option><option value="">فارغ</option>' + letters.slice(0, r.format.optionCount).map((l, o) => `<option value="${o}">${l}</option>`).join('');
-      sel.addEventListener('change', () => applyManual(r, i, sel.value === '' ? null : Number(sel.value)));
-      el.append(sel);
-    } else return;
-    list.append(el);
-  });
-  liveCard.append(list);
+  if (grade.review) {
+    const list = createAnswerGrid(r, row => row.requiresReview);
+    list.addEventListener('change', event => {
+      const select = event.target.closest('.answer-select');
+      if (!select || select.value === '?') return;
+      applyManual(r, Number(select.dataset.question), select.value === '' ? null : Number(select.value));
+    });
+    liveCard.append(list);
+  }
   const actions = document.createElement('div');
   actions.className = 'live-actions';
   const keepButton = document.createElement('button');
@@ -1607,7 +1602,7 @@ function closeLive() {
   liveEl.hidden = true; liveOpen = null; livePaused = false; needsNewSheet = true; resetCaptureStability();
   if (activeStream) cameraStatus.textContent = 'ضع الورقة التالية…';
 }
-liveEl.addEventListener('click', e => { if (!e.target.closest('select, button')) closeLive(); });
+liveEl.addEventListener('click', e => { if (!e.target.closest('select, button, .answer-review')) closeLive(); });
 examMaxEl.addEventListener('input', () => { renderResults(); if (liveOpen) renderLive(); });
 function renderKey() {
   answerKeyEl.innerHTML = '';
@@ -2474,42 +2469,45 @@ function createAnswerCell(result, row, index, key) {
   const cell = document.createElement('div');
   const isCorrect = !row.requiresReview && row.answer !== null && row.answer === key[index];
   const isWrong = !row.requiresReview && row.answer !== null && row.answer !== key[index];
-  cell.className = `answer-cell${row.requiresReview ? ' needs-review' : ''}${isCorrect ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}${row.answer === null ? ' is-blank' : ''}`;
+  cell.className = `answer-cell${row.requiresReview ? ' needs-review' : ''}${isCorrect ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}`;
   const question = document.createElement('span');
   question.className = 'answer-q';
   question.textContent = arabicNumber.format(index + 1);
-  const mark = document.createElement('span');
-  mark.className = 'result-mark';
-  mark.textContent = isCorrect ? '✅' : isWrong ? '❌' : row.requiresReview ? '؟' : '';
-  const letter = document.createElement('span');
-  letter.className = 'answer-letter';
-  letter.textContent = row.requiresReview ? (row.answer === null ? '؟' : optionLabel(row.answer) + '؟') : optionLabel(row.answer);
   const select = document.createElement('select');
   select.className = 'answer-select';
-  select.setAttribute('aria-label', `مراجعة إجابة السؤال ${arabicNumber.format(index + 1)}`);
+  const state = row.requiresReview ? 'تحتاج مراجعة' : isCorrect ? 'صحيحة' : isWrong ? 'خطأ' : 'فارغة';
+  select.setAttribute('aria-label', `إجابة السؤال ${arabicNumber.format(index + 1)}، ${state}`);
   select.dataset.resultId = String(result.id);
   select.dataset.question = String(index);
-  const blank = document.createElement('option');
-  blank.value = '';
-  blank.textContent = '—';
-  blank.selected = !row.requiresReview && row.answer === null;
-  if (row.requiresReview) {
-    const pending = document.createElement('option');
-    pending.value = '?';
-    pending.textContent = '؟';
-    pending.selected = true;
-    select.append(pending);
-  }
-  select.append(blank);
+  if (row.requiresReview) select.add(new Option('؟', '?', true, true));
+  select.add(new Option('—', '', false, !row.requiresReview && row.answer === null));
   letters.slice(0, result.format.optionCount).forEach((value, option) => {
-    const item = document.createElement('option');
-    item.value = String(option);
-    item.textContent = value;
-    item.selected = !row.requiresReview && row.answer === option;
-    select.append(item);
+    select.add(new Option(value, String(option), false, !row.requiresReview && row.answer === option));
   });
-  cell.append(question, mark, letter, select);
+  cell.append(question, select);
   return cell;
+}
+
+// جدول بأعمدة الورقة نفسها وبترتيب أرقامها (العمود الأول جهة اليمين).
+function createAnswerGrid(result, include) {
+  const layout = getQuestionLayout(result.format);
+  const places = result.questions?.length ? result.questions : layout.questions;
+  const columnOf = index => places[index]?.column || 0;
+  const count = Math.max(...result.answers.map((_, index) => columnOf(index))) + 1;
+  const grid = document.createElement('div');
+  grid.className = 'answer-review';
+  grid.dataset.columns = String(count);
+  grid.style.setProperty('--columns', count);
+  const columns = Array.from({ length: count }, () => {
+    const column = document.createElement('div');
+    column.className = 'answer-column';
+    grid.append(column);
+    return column;
+  });
+  result.answers.forEach((row, index) => {
+    if (include(row)) columns[columnOf(index)].append(createAnswerCell(result, row, index, result.answerKey));
+  });
+  return grid;
 }
 
 function openResultZoom(src){
@@ -2520,6 +2518,8 @@ function openResultZoom(src){
 }
 function makeNameStrip(src, body){
   if(body.querySelector('.result-name-strip')) return;
+  const strip=document.createElement('img'); strip.className='result-name-strip'; strip.alt='قصاصة الاسم والفصل'; strip.width=1460; strip.height=200;
+  body.append(strip);
   const image=new Image(); image.onload=()=>{
     // حدود القص بإحداثيات الورقة نفسها: من يسار مربع الفصل إلى يمين كلمة «الاسم».
     // المربعات السوداء تنتهي عند x≈48 وتبدأ عند x≈العرض−48، فيبقى القص بعيدًا عنها.
@@ -2529,10 +2529,11 @@ function makeNameStrip(src, body){
     const zoom=2, canvas=document.createElement('canvas'); canvas.width=cropW*zoom; canvas.height=cropH*zoom;
     const context=canvas.getContext('2d'); context.imageSmoothingQuality='high';
     context.drawImage(image,cropX,cropY,cropW,cropH,0,0,canvas.width,canvas.height);
-    const strip=document.createElement('img'); strip.className='result-name-strip'; strip.alt='قصاصة الاسم والفصل'; strip.src=canvas.toDataURL('image/jpeg',0.92);
-    body.append(strip);
+    strip.src=canvas.toDataURL('image/jpeg',0.92);
   }; image.src=src;
 }
+
+const editingResults = new WeakSet();
 
 function renderResults() {
   resultsSection.hidden = results.length === 0;
@@ -2555,11 +2556,30 @@ function renderResults() {
     title.textContent = `ورقة ${arabicNumber.format(result.id)}`;
     const description = document.createElement('p');
     description.textContent = grade.review ? 'بعض العلامات غير واضحة؛ عدّل الإجابات المميّزة ثم راجع الدرجة.' : '';
-    description.hidden = !grade.review;
     const tag = document.createElement('span');
     tag.className = `result-tag${grade.review ? ' needs-review' : ''}`;
     tag.innerHTML = grade.review ? '<span aria-hidden="true">◉</span> نتيجة مؤقتة — تحتاج مراجعة' : '<span aria-hidden="true">✓</span> الدرجة جاهزة';
-    copy.append(title, description, tag);
+    const editing = editingResults.has(result);
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'edit-result';
+    editButton.dataset.resultId = String(result.id);
+    editButton.setAttribute('aria-expanded', String(editing));
+    editButton.textContent = editing ? 'إغلاق التعديل' : '✎ تعديل';
+    editButton.addEventListener('click', () => {
+      if (editing) editingResults.delete(result);
+      else editingResults.add(result);
+      renderResults();
+      resultsList.querySelector(`.edit-result[data-result-id="${result.id}"]`)?.focus({ preventScroll: true });
+    });
+    const heading = document.createElement('div');
+    heading.className = 'result-heading';
+    heading.append(title);
+    if (grade.review) copy.append(heading, description, tag, editButton);
+    else {
+      heading.append(tag);
+      copy.append(heading, editButton);
+    }
     top.append(score, copy);
 
     const stats = document.createElement('div');
@@ -2584,6 +2604,8 @@ function renderResults() {
     body.append(stats);
     const preview = document.createElement('img');
     preview.className = 'result-preview';
+    preview.width = result.imageWidth || PAGE_W;
+    preview.height = result.imageHeight || PAGE_H;
     preview.src = result.preview;
     preview.alt = 'ورقة الإجابة بعد التصحيح — اضغط للتكبير';
     preview.addEventListener('click', () => openResultZoom(preview.src));
@@ -2592,10 +2614,8 @@ function renderResults() {
       makeNameStrip(preview.src, body);
     }).catch(() => makeNameStrip(preview.src, body));
     body.append(preview);
-    const reviewGrid = document.createElement('div');
-    reviewGrid.className = 'answer-review';
-    result.answers.forEach((row, index) => { if (row.requiresReview) reviewGrid.append(createAnswerCell(result, row, index, result.answerKey)); });
-    if (grade.review) {
+    if (grade.review && !editing) {
+      const reviewGrid = createAnswerGrid(result, row => row.requiresReview);
       const note = document.createElement('p');
       note.className = 'review-note';
       note.textContent = 'القيمة (؟) تعني قراءة غير مؤكدة. اختر الإجابة من القائمة أو اتركها فارغة إذا لم تُحدّد إجابة.';
@@ -2615,7 +2635,23 @@ function renderResults() {
       renderResults();
     });
     actions.append(remove);
-    card.append(top, body, actions);
+    card.classList.toggle('is-editing', editing);
+    card.append(top, body);
+    if (editing) {
+      const panel = document.createElement('div');
+      panel.className = 'edit-panel';
+      const sheet = document.createElement('img');
+      sheet.className = 'edit-sheet';
+      sheet.alt = 'ورقة الطالب — اضغط للتكبير';
+      sheet.width = result.imageWidth || PAGE_W;
+      sheet.height = result.imageHeight || PAGE_H;
+      sheet.src = result.preview;
+      sheet.addEventListener('click', () => openResultZoom(sheet.src));
+      annotateResult(result).then(c => { sheet.src = c.toDataURL('image/jpeg', 0.9); }).catch(() => {});
+      panel.append(sheet, createAnswerGrid(result, () => true));
+      card.append(panel);
+    }
+    card.append(actions);
     resultsList.append(card);
   }
   updateAvg();
@@ -2649,8 +2685,17 @@ resultsList.addEventListener('change', event => {
   result.answers[question].answer = value;
   result.answers[question].requiresReview = false;
   result.answers[question].status = value === null ? 'blank' : 'manual';
+  const selector = `.answer-select[data-result-id="${result.id}"][data-question="${question}"]`;
+  const top = select.getBoundingClientRect().top;
+  const bodyHeight = select.closest('.result-card').querySelector('.result-body').offsetHeight;
   renderResults();
-  resultsList.querySelector(`.answer-select[data-result-id="${result.id}"][data-question="${question}"]`)?.focus();
+  const updated = resultsList.querySelector(selector);
+  if (!updated) return;
+  // صور الملخص تُحمَّل بعد لحظة؛ نحجز ارتفاعها حتى لا تتحرك خانة التعديل.
+  const newBody = updated.closest('.result-card').querySelector('.result-body');
+  if (updated.closest('.edit-panel')) newBody.style.minHeight = `${bodyHeight}px`;
+  window.scrollBy({ top: updated.getBoundingClientRect().top - top, behavior: 'instant' });
+  updated.focus({ preventScroll: true });
 });
 
 cameraButton.addEventListener('click', toggleCamera);
