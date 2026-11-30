@@ -1206,6 +1206,41 @@ function refineRowCenter(grayAt, scanW, scanH, question, drawR) {
   return { dx: 0, dy: 0 };
 }
 
+function refineBubbleCenter(grayAt, scanW, scanH, centerX, centerY, drawR) {
+  const range = Math.max(1, Math.min(6, Math.round(drawR * 0.18)));
+  const angles = 32;
+  const inner = drawR, outer = drawR * 1.45;
+  const cosines = [], sines = [];
+  for (let k = 0; k < angles; k++) {
+    const t = k / angles * Math.PI * 2;
+    cosines.push(Math.cos(t)); sines.push(Math.sin(t));
+  }
+  const safe = (x, y) => x >= 1 && y >= 1 && x < scanW - 1 && y < scanH - 1;
+  const ringScore = (dx, dy) => {
+    let sum = 0, count = 0;
+    for (let k = 0; k < angles; k++) {
+      const x1 = Math.round(centerX + dx + cosines[k] * inner);
+      const y1 = Math.round(centerY + dy + sines[k] * inner);
+      const x2 = Math.round(centerX + dx + cosines[k] * outer);
+      const y2 = Math.round(centerY + dy + sines[k] * outer);
+      if (!safe(x1, y1) || !safe(x2, y2)) continue;
+      sum += grayAt(x2, y2, 0, 0) - grayAt(x1, y1, 0, 0);
+      count++;
+    }
+    return count ? sum / count : -Infinity;
+  };
+  const base = ringScore(0, 0);
+  let best = { dx: 0, dy: 0, score: base };
+  for (let dy = -range; dy <= range; dy++) for (let dx = -range; dx <= range; dx++) {
+    const score = ringScore(dx, dy);
+    if (score > best.score) best = { dx, dy, score };
+  }
+  const improvement = Math.max(4, drawR * 0.12);
+  return best.score > base + improvement && best.score > 12
+    ? { dx: best.dx, dy: best.dy }
+    : { dx: 0, dy: 0 };
+}
+
 function sampleBubbles(rectified, questions, options = {}) {
   const threshold = otsuThreshold(rectified);
   const pixels = rectified.data;
@@ -1235,12 +1270,13 @@ function sampleBubbles(rectified, questions, options = {}) {
         // بذلك لا تُقرأ حروف أ/ب/ج/د المطبوعة كأنها تظليل من الطالب.
         if (distance <= (radius * 0.96) ** 2 && distance >= (radius * 0.72) ** 2) diskOffsets.push([dx, dy]);
         else if (distance >= (radius * 1.2) ** 2 && distance <= (radius * 1.65) ** 2) paperOffsets.push([dx, dy]);
-        if (options.autoPick && distance <= (radius * 2.05) ** 2) autoFillOffsets.push([dx, dy]);
+        if (options.autoPick && distance <= (radius * 1.4) ** 2) autoFillOffsets.push([dx, dy]);
         else if (options.autoPick && distance >= (radius * 2.08) ** 2 && distance <= (radius * 2.25) ** 2) autoPaperOffsets.push([dx, dy]);
       }
     }
     let cy = Math.round(PAGE_H * question.y);
     let shiftX = 0;
+    const refineXByOption = [], refineYByOption = [];
     if (options.refine) {
       // نضبط مركز الصف على الإطار المطبوع للدوائر لتصحيح أي انحراف بسيط بعد تقويم المنظور.
       const drawR = question.drawRadius || question.radius / 0.54;
@@ -1249,14 +1285,20 @@ function sampleBubbles(rectified, questions, options = {}) {
       question.refineX = shift.dx; question.refineY = shift.dy;
     }
     for (const xRatio of question.xs) {
-      const cx = Math.round(scanW * xRatio) + shiftX;
-      const paper = paperOffsets.map(([dx, dy]) => grayAt(cx, cy, dx, dy)).sort((a, b) => a - b);
+      let cx = Math.round(scanW * xRatio) + shiftX;
+      let optionCy = cy;
+      if (options.refine) {
+        const local = refineBubbleCenter(grayAt, scanW, scanH, cx, optionCy, question.drawRadius || question.radius / 0.54);
+        cx += local.dx; optionCy += local.dy;
+        refineXByOption.push(local.dx); refineYByOption.push(local.dy);
+      }
+      const paper = paperOffsets.map(([dx, dy]) => grayAt(cx, optionCy, dx, dy)).sort((a, b) => a - b);
       const paperLevel = paper[Math.floor(paper.length * 0.6)] ?? 245;
       const softThreshold = Math.max(90, paperLevel - 12);
       let dark = 0;
       let soft = 0;
       for (const [dx, dy] of diskOffsets) {
-        const gray = grayAt(cx, cy, dx, dy);
+        const gray = grayAt(cx, optionCy, dx, dy);
         if (gray < threshold) dark++;
         if (gray < softThreshold) soft++;
       }
@@ -1264,17 +1306,21 @@ function sampleBubbles(rectified, questions, options = {}) {
       const softRatio = soft / diskOffsets.length;
       row.push(Math.max(darkRatio, softRatio * 0.62));
       if (options.autoPick) {
-        const nearbyPaper = autoPaperOffsets.map(([dx, dy]) => grayAt(cx, cy, dx, dy)).sort((a, b) => a - b);
+        const nearbyPaper = autoPaperOffsets.map(([dx, dy]) => grayAt(cx, optionCy, dx, dy)).sort((a, b) => a - b);
         const autoPaperLevel = nearbyPaper[Math.floor(nearbyPaper.length * 0.6)] ?? paperLevel;
         let inkDensity = 0;
         for (const [dx, dy] of autoFillOffsets) {
-          const gray = grayAt(cx, cy, dx, dy);
+          const gray = grayAt(cx, optionCy, dx, dy);
           inkDensity += Math.max(0, Math.min(1, (autoPaperLevel - gray) / Math.max(1, autoPaperLevel - 38)));
         }
-        // في هذا المسار فقط نقيس مساحة أوسع تشمل الحرف المطبوع وداخل الفقاعة وحافتها،
-        // ونحتسب شدة الغمق لكل بكسل بدلاً من تصنيفه ثنائياً.
+        // في هذا المسار فقط نقيس مساحة أوسع تشمل الحرف المطبوع وداخل الفقاعة،
+        // مع استبعاد محيطها المطبوع كي لا يُحتسب كعلامة، ونحتسب شدة الغمق لكل بكسل.
         autoRow.push(inkDensity / Math.max(1, autoFillOffsets.length));
       }
+    }
+    if (options.refine) {
+      question.refineXByOption = refineXByOption;
+      question.refineYByOption = refineYByOption;
     }
     scores.push(row);
     if (options.autoPick) autoScores.push(autoRow);
@@ -1561,11 +1607,14 @@ async function annotateResult(result) {
   const GREEN = '#0f9d58', RED = '#d93025', AMBER = '#e08a00';
   (result.questions || []).forEach((q, i) => {
     const row = result.answers[i]; if (!row) return;
-    const key = result.answerKey[i], y = q.y * PAGE_H + (q.refineY || 0);
+    const key = result.answerKey[i], baseY = q.y * PAGE_H + (q.refineY || 0);
     const R = Math.max(6, (q.drawRadius || q.radius / 0.54) * (result.scanScale || 1));
-    const px = o => q.xs[o] * imageWidth + (q.refineX || 0);
-    const ring = (o, color, w, dash) => { g.beginPath(); g.setLineDash(dash || []); g.lineWidth = w; g.strokeStyle = color; g.arc(px(o), y, R * 1.12, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); };
+    const px = o => q.xs[o] * imageWidth + (q.refineX || 0) + (q.refineXByOption?.[o] || 0);
+    const py = o => baseY + (q.refineYByOption?.[o] || 0);
+    const ring = (o, color, w, dash) => { g.beginPath(); g.setLineDash(dash || []); g.lineWidth = w; g.strokeStyle = color; g.arc(px(o), py(o), R * 1.12, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); };
     const s = Math.max(7, R * 0.55), cx = px(q.xs.length - 1) - R * 1.12 - s * 1.5;
+    const markOption = Number.isInteger(row.answer) ? row.answer : key;
+    const y = py(markOption);
     let kind, color;
     if (row.requiresReview) { kind = 'q'; color = AMBER; }
     else if (row.answer === null || row.answer === undefined) { kind = 'b'; color = RED; ring(key, GREEN, 4.5, [5, 4]); }
