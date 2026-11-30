@@ -166,6 +166,8 @@ h1 em { color: var(--green); font-style: normal; }
 .result-heading .result-tag { margin: 0; }
 .edit-result { display: flex; align-items: center; justify-content: center; min-height: 36px; margin-top: 10px; padding: 0 18px; border: 1px solid var(--green); border-radius: 9px; color: var(--green-dark); background: var(--surface); font-family: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
 .edit-result[aria-expanded="true"] { color: #fff; background: var(--green); }
+.result-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.result-controls .edit-result { margin-top: 0; }
 .edit-panel { display: grid; gap: 10px; padding: 0 11px 14px; }
 .edit-sheet { display: block; width: 100%; max-width: 560px; height: auto; margin-inline: auto; border: 1px solid var(--line); border-radius: 9px; cursor: zoom-in; }
 .live-card .answer-review { margin-block: 10px; }
@@ -177,8 +179,8 @@ h1 em { color: var(--green); font-style: normal; }
 .result-body .answer-review, .result-body .review-note { grid-column: 1 / -1; }
 .review-note { margin: 0; padding: 9px 10px; border-radius: 8px; color: #88601d; background: var(--amber-wash); font-size: 10px; line-height: 1.6; }
 .result-actions { display: flex; justify-content: flex-end; padding: 0 18px 14px; }
-.remove-result { padding: 4px 2px; border: 0; color: #89928c; background: transparent; font-size: 10px; cursor: pointer; }
-.remove-result:hover { color: var(--red); }
+.remove-result { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--red); border-radius: 9px; color: var(--red); background: var(--red-wash); font-family: inherit; font-size: 12px; font-weight: 750; white-space: nowrap; cursor: pointer; }
+.remove-result:hover { color: #fff; background: var(--red); }
 .howto { display: flex; align-items: flex-start; gap: 13px; margin-top: 27px; padding: 16px 17px; border: 1px solid #e0e8e0; border-radius: 15px; background: #eef3ed; }
 .howto-mark { flex: 0 0 auto; grid-template-columns: repeat(2,5px); grid-template-rows: repeat(2,5px); gap: 2px; padding: 4px; margin-top: 1px; }
 .howto-mark span { width: 5px; height: 5px; background: var(--green); border-radius: 1px; }
@@ -2628,13 +2630,25 @@ function renderResults() {
       renderResults();
       resultsList.querySelector(`.edit-result[data-result-id="${result.id}"]`)?.focus({ preventScroll: true });
     });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-result';
+    remove.textContent = 'حذف';
+    remove.addEventListener('click', () => {
+      const index = results.findIndex(item => item.id === result.id);
+      if (index >= 0) results.splice(index, 1);
+      renderResults();
+    });
+    const controls = document.createElement('div');
+    controls.className = 'result-controls';
+    controls.append(editButton, remove);
     const heading = document.createElement('div');
     heading.className = 'result-heading';
     heading.append(title);
-    if (grade.review) copy.append(heading, description, tag, editButton);
+    if (grade.review) copy.append(heading, description, tag, controls);
     else {
       heading.append(tag);
-      copy.append(heading, editButton);
+      copy.append(heading, controls);
     }
     top.append(score, copy);
 
@@ -2679,18 +2693,6 @@ function renderResults() {
       body.append(reviewGrid);
     }
 
-    const actions = document.createElement('div');
-    actions.className = 'result-actions';
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'remove-result';
-    remove.textContent = 'حذف هذه النتيجة من الجلسة';
-    remove.addEventListener('click', () => {
-      const index = results.findIndex(item => item.id === result.id);
-      if (index >= 0) results.splice(index, 1);
-      renderResults();
-    });
-    actions.append(remove);
     card.classList.toggle('is-editing', editing);
     card.append(top, body);
     if (editing) {
@@ -2707,7 +2709,6 @@ function renderResults() {
       panel.append(sheet, createAnswerGrid(result, () => true));
       card.append(panel);
     }
-    card.append(actions);
     resultsList.append(card);
   }
   updateAvg();
