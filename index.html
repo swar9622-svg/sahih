@@ -1555,10 +1555,10 @@ async function annotateResult(result) {
     const s = Math.max(7, R * 0.55), cx = px(q.xs.length - 1) - R * 1.12 - s * 1.5;
     let kind, color;
     if (row.requiresReview) { kind = 'q'; color = AMBER; }
-    else if (row.answer === null || row.answer === undefined) { kind = 'b'; color = RED; ring(key, GREEN, 3, [5, 4]); }
-    else if (row.answer === key) { kind = 'ok'; color = GREEN; ring(row.answer, GREEN, 4); }
-    else { kind = 'no'; color = RED; ring(row.answer, RED, 4); ring(key, GREEN, 3, [5, 4]); }
-    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 4.5; g.beginPath();
+    else if (row.answer === null || row.answer === undefined) { kind = 'b'; color = RED; ring(key, GREEN, 4.5, [5, 4]); }
+    else if (row.answer === key) { kind = 'ok'; color = GREEN; ring(row.answer, GREEN, 6); }
+    else { kind = 'no'; color = RED; ring(row.answer, RED, 6); ring(key, GREEN, 4.5, [5, 4]); }
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 6; g.beginPath();
     if (kind === 'ok') { g.moveTo(cx - s, y); g.lineTo(cx - s * 0.2, y + s * 0.8); g.lineTo(cx + s, y - s * 0.8); g.stroke(); }
     else if (kind === 'no') { g.moveTo(cx - s, y - s); g.lineTo(cx + s, y + s); g.moveTo(cx + s, y - s); g.lineTo(cx - s, y + s); g.stroke(); }
     else if (kind === 'b') { g.moveTo(cx - s, y); g.lineTo(cx + s, y); g.stroke(); }
