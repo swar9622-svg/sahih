@@ -169,6 +169,11 @@ h1 em { color: var(--green); font-style: normal; }
 .edit-panel { display: grid; gap: 10px; padding: 0 11px 14px; }
 .edit-sheet { display: block; width: 100%; max-width: 560px; height: auto; margin-inline: auto; border: 1px solid var(--line); border-radius: 9px; cursor: zoom-in; }
 .live-card .answer-review { margin-block: 10px; }
+.answer-review.is-compact { --columns: 2; }
+.answer-review.is-compact .answer-cell { height: 36px; gap: 6px; padding-block: 3px; }
+.answer-review.is-compact .answer-cell:nth-child(even) { border-right: 2px solid #b9c5bd; }
+.answer-review.is-compact .answer-q { flex-basis: 24px; font-size: 15px; }
+.answer-review.is-compact .answer-select { flex: 0 1 54px; width: 54px; height: 28px; font-size: 13px; }
 .result-body .answer-review, .result-body .review-note { grid-column: 1 / -1; }
 .review-note { margin: 0; padding: 9px 10px; border-radius: 8px; color: #88601d; background: var(--amber-wash); font-size: 10px; line-height: 1.6; }
 .result-actions { display: flex; justify-content: flex-end; padding: 0 18px 14px; }
@@ -1551,6 +1556,7 @@ async function composePdfPage(result) {
 }
 function applyManual(result, q, value) {
   const a = result.answers[q]; if (!a) return;
+  if (a.requiresReview) a.wasReview = true;
   a.answer = value; a.requiresReview = false; a.status = value === null ? 'blank' : 'manual';
   renderResults(); renderLive();
 }
@@ -1561,7 +1567,7 @@ async function renderLive() {
   const img = document.createElement('img'); img.className = 'live-img'; img.alt = 'الورقة بعد التصحيح';
   liveCard.append(img);
   if (grade.review) {
-    const list = createAnswerGrid(r, row => row.requiresReview);
+    const list = createReviewGrid(r);
     list.addEventListener('change', event => {
       const select = event.target.closest('.answer-select');
       if (!select || select.value === '?') return;
@@ -2489,6 +2495,16 @@ function createAnswerCell(result, row, index, key) {
 }
 
 // جدول بأعمدة الورقة نفسها وبترتيب أرقامها (العمود الأول جهة اليمين).
+// خانات المراجعة: اثنتان في كل صف بترتيب الأرقام، وتبقى الخانة المحلولة في مكانها حتى تكتمل المراجعة.
+function createReviewGrid(result) {
+  const grid = document.createElement('div');
+  grid.className = 'answer-review is-compact';
+  result.answers.forEach((row, index) => {
+    if (row.requiresReview || row.wasReview) grid.append(createAnswerCell(result, row, index, result.answerKey));
+  });
+  return grid;
+}
+
 function createAnswerGrid(result, include) {
   const layout = getQuestionLayout(result.format);
   const places = result.questions?.length ? result.questions : layout.questions;
@@ -2615,7 +2631,7 @@ function renderResults() {
     }).catch(() => makeNameStrip(preview.src, body));
     body.append(preview);
     if (grade.review && !editing) {
-      const reviewGrid = createAnswerGrid(result, row => row.requiresReview);
+      const reviewGrid = createReviewGrid(result);
       const note = document.createElement('p');
       note.className = 'review-note';
       note.textContent = 'القيمة (؟) تعني قراءة غير مؤكدة. اختر الإجابة من القائمة أو اتركها فارغة إذا لم تُحدّد إجابة.';
@@ -2682,6 +2698,7 @@ resultsList.addEventListener('change', event => {
   if (!result || !result.answers[question]) return;
   if (select.value === '?') return;
   const value = select.value === '' ? null : Number(select.value);
+  if (result.answers[question].requiresReview) result.answers[question].wasReview = true;
   result.answers[question].answer = value;
   result.answers[question].requiresReview = false;
   result.answers[question].status = value === null ? 'blank' : 'manual';
@@ -2695,7 +2712,8 @@ resultsList.addEventListener('change', event => {
   const newBody = updated.closest('.result-card').querySelector('.result-body');
   if (updated.closest('.edit-panel')) newBody.style.minHeight = `${bodyHeight}px`;
   window.scrollBy({ top: updated.getBoundingClientRect().top - top, behavior: 'instant' });
-  updated.focus({ preventScroll: true });
+  if (window.matchMedia('(pointer: fine)').matches) updated.focus({ preventScroll: true });
+  else select.blur();
 });
 
 cameraButton.addEventListener('click', toggleCamera);
