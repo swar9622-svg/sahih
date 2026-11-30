@@ -2623,7 +2623,7 @@ function renderResults() {
     editButton.className = 'edit-result';
     editButton.dataset.resultId = String(result.id);
     editButton.setAttribute('aria-expanded', String(editing));
-    editButton.textContent = editing ? 'إغلاق التعديل' : '✎ تعديل';
+    editButton.textContent = editing ? 'إغلاق' : '✎ تعديل';
     editButton.addEventListener('click', () => {
       if (editing) editingResults.delete(result);
       else editingResults.add(result);
@@ -2708,6 +2708,16 @@ function renderResults() {
       annotateResult(result).then(c => { sheet.src = c.toDataURL('image/jpeg', 0.9); }).catch(() => {});
       panel.append(sheet, createAnswerGrid(result, () => true));
       card.append(panel);
+    }
+    if (editing) {
+      card.addEventListener('click', event => {
+        if (event.target.closest('button, select, input, textarea, a, img, .answer-review')) return;
+        const target = event.target;
+        const blankSurface = target === card || target === top || target === copy || target === heading || target === controls || target === body || target === stats || target.classList?.contains('edit-panel');
+        if (!blankSurface) return;
+        editingResults.delete(result);
+        renderResults();
+      });
     }
     resultsList.append(card);
   }
