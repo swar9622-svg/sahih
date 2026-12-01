@@ -150,7 +150,7 @@ h1 em { color: var(--green); font-style: normal; }
 .answer-column { min-width: 0; align-self: stretch; }
 .answer-column + .answer-column { border-right: 2px solid #b9c5bd; }
 .answer-cell { min-width: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px; border-bottom: 1px solid #e3e8e3; }
-.answer-cell.needs-review { background: #fff4dc; }
+.answer-cell.needs-review, .answer-cell.is-flagged { background: #fff4dc; }
 .answer-cell.is-right { background: #e9f6ee; }
 .answer-cell.is-wrong { background: #fdebe6; }
 .answer-q { flex: 0 0 30px; color: var(--ink); font-size: 19px; font-weight: 850; text-align: center; }
@@ -462,7 +462,10 @@ h1 em { color: var(--green); font-style: normal; }
           </div>
         </div>
         <label class="bw-toggle"><input id="bwProcessing" type="checkbox" /> <span>معالجة الصورة بالأبيض والأسود</span></label>
-        <label class="bw-toggle" style="margin-top:0"><input id="autoPickDarkest" type="checkbox" /> <span>اعتماد التظليل الأكبر أو الأغمق تلقائي</span></label>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px">
+          <label class="bw-toggle" style="margin:0"><input id="autoPickDarkest" type="checkbox" /> <span>اعتماد التظليل الأكبر أو الأغمق تلقائي</span></label>
+          <label class="bw-toggle" id="autoPickMaxLabel" style="margin:0;opacity:.45" title="يعمل مع الاعتماد التلقائي: يقرأ كل الأسئلة بلا «؟» إلا الفارغ"><input id="autoPickMax" type="checkbox" disabled /> <span>الأقصى</span></label>
+        </div>
         <label class="bw-toggle" style="margin-top:0"><input id="skipBarcode" type="checkbox" /> <span>التصحيح بدون التحقق من الباركود</span></label>
 
         <div id="cameraStage" class="camera-stage" hidden>
@@ -1328,8 +1331,17 @@ function sampleBubbles(rectified, questions, options = {}) {
   return options.autoPick ? { legacy: scores, auto: autoScores } : scores;
 }
 
+function syncAutoPickMax() {
+  const auto = document.getElementById('autoPickDarkest'), max = document.getElementById('autoPickMax'), label = document.getElementById('autoPickMaxLabel');
+  if (!auto || !max) return;
+  max.disabled = !auto.checked;
+  if (label) label.style.opacity = auto.checked ? '1' : '.45';
+}
+document.getElementById('autoPickDarkest')?.addEventListener('change', syncAutoPickMax);
+
 function classifyRows(scores) {
   const autoPick = !!document.getElementById('autoPickDarkest')?.checked;
+  const autoMax = autoPick && !!document.getElementById('autoPickMax')?.checked;
   const rows = autoPick && scores?.auto ? scores.auto : scores;
   return rows.map((row, questionIndex) => {
     const ranked = row.map((score, index) => ({ score, index })).sort((a, b) => b.score - a.score);
@@ -1339,17 +1351,19 @@ function classifyRows(scores) {
       if (best.score < S.autoFaint) {
         return { question: questionIndex + 1, answer: null, status: 'blank', scores: row };
       }
-      // لا نعتمد العلامات الخفيفة تلقائياً؛ نبقيها للمراجعة اليدوية.
-      if (best.score < S.review) {
-        return { question: questionIndex + 1, answer: null, status: 'review', scores: row };
-      }
       const margin = best.score - (second?.score || 0);
       const relativeMargin = margin / Math.max(best.score, 0.01);
-      // اختيار تلقائي فقط عند تفوق واضح؛ تقارب علامتين يعرض «؟».
-      if (margin < S.gap || relativeMargin < 0.22) {
+      // الوضع الأقصى: يعتمد الأغمق دائماً ولا يترك «؟» إلا للفارغ.
+      if (autoMax) {
+        return { question: questionIndex + 1, answer: best.index, status: 'read', scores: row };
+      }
+      // الوضع الوسط: يعتمد الأغمق دائماً، ولا يعرض «؟» إلا عند تعادل شبه تام.
+      if (margin < 0.02 || relativeMargin < 0.06) {
         return { question: questionIndex + 1, answer: null, status: 'ambiguous', scores: row };
       }
-      return { question: questionIndex + 1, answer: best.index, status: 'read', scores: row };
+      // تُحتسب الإجابة لكن تُميَّز بتنبيه أصفر إذا كانت العلامة خفيفة أو متقاربة مع خيار آخر.
+      const flagged = best.score < S.review || margin < S.gap || relativeMargin < 0.22;
+      return { question: questionIndex + 1, answer: best.index, status: 'read', flagged, scores: row };
     }
     if (best.score < S.blank) {
       return { question: questionIndex + 1, answer: null, status: 'blank', scores: row };
@@ -1620,6 +1634,7 @@ async function annotateResult(result) {
     else if (row.answer === null || row.answer === undefined) { kind = 'b'; color = RED; ring(key, GREEN, 4.5, [5, 4]); }
     else if (row.answer === key) { kind = 'ok'; color = GREEN; ring(row.answer, GREEN, 6); }
     else { kind = 'no'; color = RED; ring(row.answer, RED, 6); ring(key, GREEN, 4.5, [5, 4]); }
+    if (row.flagged && Number.isInteger(row.answer)) ring(row.answer, AMBER, 3.5, [3, 3]);
     g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 6; g.beginPath();
     if (kind === 'ok') { g.moveTo(cx - s, y); g.lineTo(cx - s * 0.2, y + s * 0.8); g.lineTo(cx + s, y - s * 0.8); g.stroke(); }
     else if (kind === 'no') { g.moveTo(cx - s, y - s); g.lineTo(cx + s, y + s); g.moveTo(cx + s, y - s); g.lineTo(cx - s, y + s); g.stroke(); }
@@ -1660,7 +1675,8 @@ async function composePdfPage(result) {
 }
 function applyManual(result, q, value) {
   const a = result.answers[q]; if (!a) return;
-  if (a.requiresReview) a.wasReview = true;
+  if (a.requiresReview || a.flagged) a.wasReview = true;
+  a.flagged = false;
   a.answer = value; a.requiresReview = false; a.status = value === null ? 'blank' : 'manual';
   renderResults(); renderLive();
 }
@@ -2582,7 +2598,7 @@ function createAnswerCell(result, row, index, key) {
   const cell = document.createElement('div');
   const isCorrect = !row.requiresReview && row.answer !== null && row.answer === key[index];
   const isWrong = !row.requiresReview && row.answer !== null && row.answer !== key[index];
-  cell.className = `answer-cell${row.requiresReview ? ' needs-review' : ''}${isCorrect ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}`;
+  cell.className = `answer-cell${row.requiresReview ? ' needs-review' : ''}${row.flagged ? ' is-flagged' : ''}${isCorrect ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}`;
   const question = document.createElement('span');
   question.className = 'answer-q';
   question.textContent = arabicNumber.format(index + 1);
@@ -2607,7 +2623,7 @@ function createReviewGrid(result) {
   const grid = document.createElement('div');
   grid.className = 'answer-review is-compact';
   result.answers.forEach((row, index) => {
-    if (row.requiresReview || row.wasReview) grid.append(createAnswerCell(result, row, index, result.answerKey));
+    if (row.requiresReview || row.wasReview || row.flagged) grid.append(createAnswerCell(result, row, index, result.answerKey));
   });
   return grid;
 }
@@ -2814,7 +2830,8 @@ resultsList.addEventListener('change', event => {
   if (!result || !result.answers[question]) return;
   if (select.value === '?') return;
   const value = select.value === '' ? null : Number(select.value);
-  if (result.answers[question].requiresReview) result.answers[question].wasReview = true;
+  if (result.answers[question].requiresReview || result.answers[question].flagged) result.answers[question].wasReview = true;
+  result.answers[question].flagged = false;
   result.answers[question].answer = value;
   result.answers[question].requiresReview = false;
   result.answers[question].status = value === null ? 'blank' : 'manual';
@@ -3126,7 +3143,7 @@ function examSnapshot(name) {
   return JSON.parse(JSON.stringify({
     type: 'sahih-exam', version: 1, name, savedAt: Date.now(),
     examTitle: examTitleEl.value, examMax: examMaxEl.value,
-    options: { sensitivity: sensitivityEl.value, captureAccuracy: captureAccuracy.value, bwProcessing: document.getElementById('bwProcessing').checked, autoPickDarkest: document.getElementById('autoPickDarkest').checked, skipBarcode: document.getElementById('skipBarcode').checked },
+    options: { sensitivity: sensitivityEl.value, captureAccuracy: captureAccuracy.value, bwProcessing: document.getElementById('bwProcessing').checked, autoPickDarkest: document.getElementById('autoPickDarkest').checked, autoPickMax: document.getElementById('autoPickMax').checked, skipBarcode: document.getElementById('skipBarcode').checked },
     format: formFormat, answerKey, template: localStorage.getItem('sahih-answer-template'),
     nextResultId, results,
   }));
@@ -3175,6 +3192,8 @@ async function restoreExam(data) {
   setSelect(captureAccuracy, opt.captureAccuracy);
   if (typeof opt.bwProcessing === 'boolean') document.getElementById('bwProcessing').checked = opt.bwProcessing;
   if (typeof opt.autoPickDarkest === 'boolean') document.getElementById('autoPickDarkest').checked = opt.autoPickDarkest;
+  document.getElementById('autoPickMax').checked = opt.autoPickMax === true;
+  syncAutoPickMax();
   document.getElementById('skipBarcode').checked = opt.skipBarcode === true;
   renderKey();
   drawAnswerSheet(formPreview);
