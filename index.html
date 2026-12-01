@@ -2900,16 +2900,6 @@ answerKeyEl.addEventListener('keydown', event => {
   buttons[(index + direction + buttons.length) % buttons.length].focus();
 });
 
-let pendingReviewScrollY = null;
-resultsList.addEventListener('pointerdown', event => {
-  const select = event.target.closest('.answer-select');
-  if (select && !select.closest('.edit-panel')) pendingReviewScrollY = window.scrollY;
-}, true);
-resultsList.addEventListener('focusin', event => {
-  const select = event.target.closest('.answer-select');
-  if (select && !select.closest('.edit-panel') && pendingReviewScrollY === null) pendingReviewScrollY = window.scrollY;
-}, true);
-
 resultsList.addEventListener('change', event => {
   const select = event.target.closest('.answer-select');
   if (!select) return;
@@ -2918,9 +2908,6 @@ resultsList.addEventListener('change', event => {
   if (!result || !result.answers[question]) return;
   if (select.value === '?') return;
   const value = select.value === '' ? null : Number(select.value);
-  const isEditPanel = !!select.closest('.edit-panel');
-  const reviewScrollY = isEditPanel ? null : (pendingReviewScrollY ?? window.scrollY);
-  pendingReviewScrollY = null;
   if (result.answers[question].requiresReview || result.answers[question].flagged) result.answers[question].wasReview = true;
   result.answers[question].flagged = false;
   result.answers[question].answer = value;
@@ -2934,15 +2921,10 @@ resultsList.addEventListener('change', event => {
   if (!updated) return;
   // صور الملخص تُحمَّل بعد لحظة؛ نحجز ارتفاعها حتى لا تتحرك خانة التعديل.
   const newBody = updated.closest('.result-card').querySelector('.result-body');
-  if (isEditPanel) newBody.style.minHeight = `${bodyHeight}px`;
-  if (isEditPanel) window.scrollBy({ top: updated.getBoundingClientRect().top - top, behavior: 'instant' });
+  if (updated.closest('.edit-panel')) newBody.style.minHeight = `${bodyHeight}px`;
+  window.scrollBy({ top: updated.getBoundingClientRect().top - top, behavior: 'instant' });
   if (window.matchMedia('(pointer: fine)').matches) updated.focus({ preventScroll: true });
   else select.blur();
-  if (reviewScrollY !== null) {
-    const restoreScroll = () => window.scrollTo(window.scrollX, reviewScrollY);
-    restoreScroll();
-    requestAnimationFrame(() => { restoreScroll(); setTimeout(restoreScroll, 80); });
-  }
 });
 
 cameraButton.addEventListener('click', toggleCamera);
