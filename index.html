@@ -336,14 +336,12 @@ h1 em { color: var(--green); font-style: normal; }
 .analysis-actions { margin-top: 12px; display: flex; justify-content: flex-start; }
 
 /* ===== حفظ الاختبارات ===== */
-.workspace-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.workspace-actions { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 0 0 12px; }
 .workspace-buttons { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .workspace-buttons .button { min-height: 44px; padding-inline: 16px; font-size: 13px; }
-.workspace-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 @media (max-width: 520px) {
-  .workspace-actions { align-items: stretch; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-  .workspace-buttons { display: grid; grid-template-columns: 1fr 1fr; }
-  .workspace-buttons .button { width: 100%; min-height: 46px; padding-inline: 8px; font-size: 12px; }
+  .workspace-actions { margin-bottom: 10px; }
+  .workspace-buttons .button { min-height: 46px; padding-inline: 14px; font-size: 12px; }
 }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .exams-button { min-height: 36px; padding-inline: 14px; font-size: 12px; font-weight: 700; }
@@ -382,10 +380,8 @@ h1 em { color: var(--green); font-style: normal; }
 
       <div class="workspace-actions" aria-label="إدارة الاختبارات">
         <div class="workspace-buttons">
-          <button id="newExamButton" class="button button-primary" type="button">إنشاء اختبار جديد</button>
           <button id="examsButton" class="button button-secondary exams-button" type="button">اختباراتي</button>
         </div>
-        <p class="workspace-hint">يبدأ الاختبار الجديد من الخطوة ١ أدناه: إعداد ورقة الإجابة، ثم مفتاحها وتصحيح الأوراق.</p>
       </div>
 
       <section class="panel form-builder-panel" aria-labelledby="form-builder-title">
@@ -3377,37 +3373,6 @@ async function openExams() {
 }
 function closeExams() { examsOverlay.hidden = true; }
 
-function startNewExam() {
-  const hasWork = currentExamId !== null || answerKey.some(answer => answer !== null) || results.length > 0 ||
-    examTitleEl.value.trim() !== '' || examMaxEl.value.trim() !== '' ||
-    formFormat.questionCount !== 14 || formFormat.columns !== 2 || formFormat.optionCount !== 4;
-  if (hasWork && !confirm('سيبدأ اختبار جديد من الصفر. الاختبارات المحفوظة ستبقى في «اختباراتي»، لكن أي تعديلات أو نتائج لم تحفظها ستُزال من مساحة العمل الحالية. هل تريد المتابعة؟')) return;
-
-  stopCamera();
-  currentExamId = null;
-  examSaveName.value = '';
-  examsStatus.textContent = '';
-  examTitleEl.value = '';
-  examMaxEl.value = '';
-  results.splice(0, results.length);
-  nextResultId = 1;
-
-  formFormat = { questionCount: 14, columns: 2, optionCount: 4, dynamic: true, code: createUniqueDesignCode() };
-  questionCountInput.value = '14';
-  columnCountInput.value = '2';
-  optionCountInput.value = '4';
-  answerKey.splice(0, answerKey.length, ...Array(14).fill(null));
-  renderKey();
-  drawAnswerSheet(formPreview);
-  renderResults();
-  hideMessage();
-  builderHint.textContent = 'بدأ اختبار جديد. ابدأ بتحديد عدد الأسئلة والأعمدة والخيارات.';
-  builderHint.classList.remove('is-warning');
-  showToast('اختبار جديد — ابدأ من الخطوة ١.');
-  document.querySelector('.form-builder-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-document.getElementById('newExamButton').addEventListener('click', startNewExam);
 document.getElementById('examsButton').addEventListener('click', openExams);
 document.getElementById('examsClose').addEventListener('click', closeExams);
 examsOverlay.addEventListener('click', e => { if (e.target === examsOverlay) closeExams(); });
