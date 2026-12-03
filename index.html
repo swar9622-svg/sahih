@@ -414,8 +414,9 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .adv { margin-top: 5px; }
 .scan-panel .camera-stage { margin: 14px auto 0; }
 .scan-panel .camera-stage[hidden] { display: none; }
-.scan-save-row { margin-top: 8px; }
-.scan-save-row .button { width: 100%; height: 42px; min-height: 42px; padding: 0 12px; font-size: 12px; }
+.autosave-status { min-height: 18px; margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.autosave-status[data-state="saved"] { color: var(--green-dark); }
+.autosave-status[data-state="error"] { color: var(--red); }
 .key-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .key-actions .button { min-width: 0; }
 </style>
@@ -445,7 +446,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accFormBody">
           <div class="step-number">١</div>
           <div class="heading-copy">
-            <h2 id="form-builder-title">إعداد النموذج وطباعة كروت الإجابة</h2>
+            <h2 id="form-builder-title">طباعة كروت الإجابة و اختيار النموذج</h2>
             <p class="acc-desc">اختر عدد الأسئلة والأعمدة والخيارات، ثم نزّل الورقة للطباعة.</p>
             <p class="acc-sum" id="sumForm">اختر التخطيط ونزّل الورقة للطباعة</p>
           </div>
@@ -569,9 +570,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
             <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
           </label>
         </div>
-        <div class="scan-save-row">
-          <button id="saveSessionButton" class="button button-secondary" type="button">حفظ</button>
-        </div>
+        <p id="autosaveStatus" class="autosave-status" role="status" aria-live="polite">ستُحفظ التعديلات تلقائيًا بعد فتح اختبار محفوظ أو تسمية اختبار جديد.</p>
         <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         </div></div></div>
       </section>
@@ -1736,7 +1735,6 @@ const keyHintEl = document.getElementById('keyHint');
 const keyCameraButton = document.getElementById('keyCameraButton');
 const keyGateEl = document.getElementById('keyGate');
 const cameraButton = document.getElementById('cameraButton');
-const saveSessionButton = document.getElementById('saveSessionButton');
 const fileButton = document.getElementById('fileButton');
 const imageInput = document.getElementById('imageInput');
 const cameraStage = document.getElementById('cameraStage');
@@ -1749,6 +1747,7 @@ const cameraStatus = document.getElementById('cameraStatus');
 const cameraBadge = document.getElementById('cameraBadge');
 const captureNow = document.getElementById('captureNow');
 const scanMessage = document.getElementById('scanMessage');
+const autoSaveStatusEl = document.getElementById('autosaveStatus');
 const resultsSection = document.getElementById('resultsSection');
 const resultsList = document.getElementById('resultsList');
 const sensitivityEl = document.getElementById('sensitivity');
@@ -1843,6 +1842,7 @@ function applyManual(result, q, value) {
   a.flagged = false;
   a.answer = value; a.requiresReview = false; a.status = value === null ? 'blank' : 'manual';
   renderResults(); renderLive();
+  scheduleAutoSave();
 }
 async function renderLive() {
   const r = liveOpen; if (!r) return;
@@ -1875,6 +1875,7 @@ async function renderLive() {
     const resultIndex = results.findIndex(item => item.id === capturedId);
     if (resultIndex >= 0) results.splice(resultIndex, 1);
     renderResults();
+    scheduleAutoSave();
     liveEl.hidden = true;
     liveOpen = null;
     livePaused = false;
@@ -1893,7 +1894,8 @@ function closeLive() {
   if (activeStream) cameraStatus.textContent = 'ضع الورقة التالية…';
 }
 liveEl.addEventListener('click', e => { if (!e.target.closest('select, button, .answer-review')) closeLive(); });
-examMaxEl.addEventListener('input', () => { renderResults(); if (liveOpen) renderLive(); });
+examMaxEl.addEventListener('input', () => { renderResults(); if (liveOpen) renderLive(); scheduleAutoSave(); });
+examTitleEl.addEventListener('input', scheduleAutoSave);
 function renderKey() {
   answerKeyEl.innerHTML = '';
   answerKeyEl.dataset.options = String(formFormat.optionCount);
@@ -1923,6 +1925,7 @@ function renderKey() {
           optionButton.setAttribute('aria-checked', optionIndex === answer ? 'true' : 'false');
         });
         updateKeyState();
+        scheduleAutoSave();
       });
       choices.append(button);
     });
@@ -2216,6 +2219,7 @@ function updateBuilderFormat() {
     builderHint.classList.remove('is-warning');
   }
   drawAnswerSheet(formPreview);
+  if (changed) scheduleAutoSave();
   const layout = getQuestionLayout(formFormat);
   if (!layout.legacy) {
     const sw = layout.sheetWidth || PAGE_W;
@@ -2302,6 +2306,7 @@ async function importTemplateFile(event) {
     builderHint.textContent = `تم استيراد التصميم ${code} واستخدام إحداثياته في التصحيح.`;
     builderHint.classList.remove('is-warning');
     showToast(`تم استيراد التصميم ${code} بنجاح.`);
+    scheduleAutoSave();
   } catch (error) {
     showToast(error?.message || 'تعذر استيراد ملف التصحيح.');
   }
@@ -2418,7 +2423,6 @@ function setBusy(value) {
   optionCountInput.disabled = value;
   downloadFormButton.disabled = value;
   cameraButton.disabled = value || answerKey.some(answer => answer === null);
-  saveSessionButton.disabled = value;
   imageInput.disabled = value || answerKey.some(answer => answer === null);
   fileButton.classList.toggle('is-disabled', value || answerKey.some(answer => answer === null));
 }
@@ -2702,6 +2706,7 @@ async function processAnswerKeySource(source) {
       ? `تم تسجيل ${arabicNumber.format(detected)} إجابة، لكن ${arabicNumber.format(uncertain)} تحتاج مراجعة.`
       : `تم تسجيل مفتاح الإجابة كاملًا: ${arabicNumber.format(detected)} إجابة.`;
     showMessage(message, uncertain ? 'info' : 'success');
+    scheduleAutoSave();
   } catch (error) {
     showMessage(error?.message || 'تعذر قراءة مفتاح الإجابة. تأكد من وضوح التظليل وظهور العلامات الأربع.', 'error');
   } finally {
@@ -2728,6 +2733,7 @@ async function processSource(source, live = false) {
     }));
     results.unshift({ id: nextResultId++, answers, preview: result.preview, imageWidth: result.imageWidth, imageHeight: result.imageHeight, answerKey: scanAnswerKey, format: scanFormat, questions: result.questions, scanScale: result.scanScale });
     renderResults();
+    scheduleAutoSave();
     showMessage('اكتملت القراءة.', 'success');
     if (live && activeStream) showLiveResult(results[0]);
     else resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2880,6 +2886,7 @@ function renderResults() {
       const index = results.findIndex(item => item.id === result.id);
       if (index >= 0) results.splice(index, 1);
       renderResults();
+      scheduleAutoSave();
     });
     const controls = document.createElement('div');
     controls.className = 'result-controls';
@@ -3009,6 +3016,7 @@ resultsList.addEventListener('change', event => {
   result.answers[question].answer = value;
   result.answers[question].requiresReview = false;
   result.answers[question].status = value === null ? 'blank' : 'manual';
+  scheduleAutoSave();
   const selector = `.answer-select[data-result-id="${result.id}"][data-question="${question}"]`;
   const top = select.getBoundingClientRect().top;
   const bodyHeight = select.closest('.result-card').querySelector('.result-body').offsetHeight;
@@ -3035,11 +3043,14 @@ optionCountInput.addEventListener('change', updateBuilderFormat);
 cameraOrientation.addEventListener('change', () => {
   syncCameraOrientation();
   renderCameraPreview();
+  scheduleAutoSave();
 });
 captureAccuracy.addEventListener('change', () => {
   resetCaptureStability();
   if (activeStream) cameraStatus.textContent = 'تغيّرت الدقة — ثبّت الهاتف والورقة…';
+  scheduleAutoSave();
 });
+[sensitivityEl, document.getElementById('bwProcessing'), document.getElementById('whitePaper'), document.getElementById('autoPickDarkest'), document.getElementById('autoPickMax'), document.getElementById('skipBarcode')].forEach(control => control.addEventListener('change', scheduleAutoSave));
 downloadFormButton.addEventListener('click', downloadAnswerSheet);
 exportTemplateButton.addEventListener('click', exportTemplateFile);
 templateInput.addEventListener('change', importTemplateFile);
@@ -3068,12 +3079,14 @@ imageInput.addEventListener('change', event => {
 document.getElementById('clearKey').addEventListener('click', () => {
   answerKey.fill(null);
   renderKey();
+  scheduleAutoSave();
   showToast('تم مسح نموذج الإجابة.');
 });
 document.getElementById('clearResults').addEventListener('click', () => {
   results.length = 0;
   nextResultId = 1;
   renderResults();
+  scheduleAutoSave();
   hideMessage();
   showToast('تم مسح نتائج هذه الجلسة.');
 });
@@ -3293,6 +3306,7 @@ const examsList = document.getElementById('examsList');
 const examsStatus = document.getElementById('examsStatus');
 const examSaveName = document.getElementById('examSaveName');
 let currentExamId = null, examsDbPromise = null;
+let autoSaveTimer = 0, autoSaveNamePromptOpen = false, autoSaveContextId = 0;
 
 function examsDb() {
   if (!examsDbPromise) examsDbPromise = new Promise((resolve, reject) => {
@@ -3334,18 +3348,86 @@ async function saveCurrentExam(name) {
   if (!name) { showToast('اكتب اسمًا للاختبار أولًا.'); return false; }
   try {
     navigator.storage?.persist?.();
+    const contextId = autoSaveContextId;
+    const activeId = currentExamId;
     const all = await dbAll();
+    if (contextId !== autoSaveContextId || activeId !== currentExamId) return false;
+    const current = activeId ? all.find(r => r.id === activeId) : null;
     const same = all.find(r => r.name === name);
-    const id = same ? same.id : (currentExamId && all.find(r => r.id === currentExamId && r.name === name) ? currentExamId : newExamId());
+    if (current && same && same.id !== current.id) {
+      showToast('هذا الاسم مستخدم لاختبار آخر. اختر اسمًا مختلفًا.');
+      return false;
+    }
+    const id = current ? current.id : (same ? same.id : newExamId());
     const data = examSnapshot(name);
     await dbPut({ id, name, savedAt: data.savedAt, papers: results.length, data });
-    currentExamId = id;
+    if (contextId === autoSaveContextId && activeId === currentExamId) currentExamId = id;
     return true;
   } catch (error) {
     showToast('تعذر الحفظ على هذا الجهاز.');
     return false;
   }
 }
+
+function setAutoSaveStatus(message, state = '') {
+  autoSaveStatusEl.textContent = message;
+  autoSaveStatusEl.dataset.state = state;
+}
+
+function requestAutoSaveName() {
+  if (autoSaveNamePromptOpen) return;
+  autoSaveNamePromptOpen = true;
+  examSaveName.value = examTitleEl.value.trim();
+  openExams();
+  examsStatus.textContent = 'احفظ هذا الاختبار باسمه مرة واحدة لتفعيل الحفظ التلقائي.';
+  setAutoSaveStatus('بانتظار تسمية الاختبار في «اختباراتي».', 'pending');
+  examSaveName.focus();
+}
+
+function scheduleAutoSave() {
+  if (autoSaveTimer) clearTimeout(autoSaveTimer);
+  setAutoSaveStatus(currentExamId ? 'جارٍ حفظ التغييرات تلقائيًا…' : 'سيُطلب اسم الاختبار مرة واحدة قبل الحفظ التلقائي.', 'pending');
+  autoSaveTimer = window.setTimeout(runAutoSave, 650);
+}
+
+async function runAutoSave() {
+  autoSaveTimer = 0;
+  if (!currentExamId) { requestAutoSaveName(); return; }
+  const contextId = autoSaveContextId;
+  const activeId = currentExamId;
+  try {
+    const current = await dbGet(activeId);
+    if (contextId !== autoSaveContextId || activeId !== currentExamId) return;
+    if (!current) {
+      currentExamId = null;
+      examSaveName.value = '';
+      requestAutoSaveName();
+      return;
+    }
+    const saved = await saveCurrentExam(current.name);
+    if (contextId !== autoSaveContextId || activeId !== currentExamId) return;
+    if (saved) {
+      examSaveName.value = current.name;
+      setAutoSaveStatus(`تم الحفظ تلقائيًا · ${arabicNumber.format(results.length)} أوراق`, 'saved');
+    } else {
+      setAutoSaveStatus('تعذر الحفظ تلقائيًا. افتح «اختباراتي» للتحقق من الاختبار.', 'error');
+    }
+  } catch (error) {
+    if (contextId !== autoSaveContextId || activeId !== currentExamId) return;
+    setAutoSaveStatus('تعذر الحفظ تلقائيًا. تحقق من مساحة التخزين ثم حاول مجددًا.', 'error');
+  }
+}
+
+function flushPendingAutoSave() {
+  if (!autoSaveTimer) return;
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = 0;
+  if (currentExamId) runAutoSave();
+}
+window.addEventListener('pagehide', flushPendingAutoSave);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushPendingAutoSave();
+});
 
 async function restoreExam(data) {
   if (data?.type !== 'sahih-exam' || data.version !== 1 || !data.format || !Array.isArray(data.answerKey) || !Array.isArray(data.results)) {
@@ -3402,10 +3484,16 @@ async function renderExamsList() {
     btns.append(
       mk('فتح', 'primary', async () => {
         try {
+          if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
+          const contextId = ++autoSaveContextId;
           const full = await dbGet(rec.id);
+          if (contextId !== autoSaveContextId || !full) return;
           await restoreExam(full.data);
+          if (contextId !== autoSaveContextId) return;
           currentExamId = rec.id;
           examSaveName.value = rec.name;
+          autoSaveNamePromptOpen = false;
+          setAutoSaveStatus('الاختبار مفتوح؛ التعديلات تُحفظ تلقائيًا.', 'saved');
           closeExams(); showToast(`تم فتح «${rec.name}».`);
         } catch (e) { showToast(e?.message || 'تعذر فتح الاختبار.'); }
       }),
@@ -3427,8 +3515,13 @@ async function renderExamsList() {
       }),
       mk('حذف', 'danger', async () => {
         if (!confirm(`حذف «${rec.name}» نهائيًا من هذا الجهاز؟`)) return;
+        if (currentExamId === rec.id) {
+          if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
+          autoSaveContextId++;
+          currentExamId = null; examSaveName.value = ''; examsStatus.textContent = '';
+          setAutoSaveStatus('لم يعد هناك اختبار مفتوح؛ سيُطلب اسم عند أول تعديل.', 'pending');
+        }
         await dbDelete(rec.id);
-        if (currentExamId === rec.id) { currentExamId = null; examsStatus.textContent = ''; }
         renderExamsList();
       })
     );
@@ -3443,18 +3536,25 @@ async function openExams() {
   examsOverlay.hidden = false;
   renderExamsList();
 }
-function closeExams() { examsOverlay.hidden = true; }
+function closeExams() {
+  examsOverlay.hidden = true;
+  if (!currentExamId && autoSaveNamePromptOpen) {
+    autoSaveNamePromptOpen = false;
+    setAutoSaveStatus('لم يُحفظ الاختبار بعد؛ سيُطلب اسمه عند التعديل التالي.', 'pending');
+  }
+}
 
 document.getElementById('examsButton').addEventListener('click', openExams);
 document.getElementById('examsClose').addEventListener('click', closeExams);
 examsOverlay.addEventListener('click', e => { if (e.target === examsOverlay) closeExams(); });
 document.getElementById('examSaveBtn').addEventListener('click', async () => {
   if (await saveCurrentExam(examSaveName.value)) {
+    autoSaveNamePromptOpen = false;
     examsStatus.textContent = 'تم الحفظ.';
+    setAutoSaveStatus('تم حفظ الاختبار؛ التعديلات التالية ستُحفظ تلقائيًا.', 'saved');
     renderExamsList();
   }
 });
-saveSessionButton.addEventListener('click', openExams);
 document.getElementById('examImportBtn').addEventListener('click', () => document.getElementById('examImportInput').click());
 document.getElementById('examImportInput').addEventListener('change', async event => {
   const file = event.target.files?.[0];
@@ -3462,11 +3562,17 @@ document.getElementById('examImportInput').addEventListener('change', async even
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
+    if (data?.type !== 'sahih-exam' || data.version !== 1 || !data.format || !Array.isArray(data.answerKey) || !Array.isArray(data.results)) throw new Error('ملف الاختبار غير صالح.');
+    if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
+    autoSaveContextId++;
     await restoreExam(data);
     const name = String(data.name || file.name.replace(/\.sahih\.json$|\.json$/i, '') || 'اختبار مستورد');
     examSaveName.value = name;
     currentExamId = null;
-    await saveCurrentExam(name);
+    if (await saveCurrentExam(name)) {
+      autoSaveNamePromptOpen = false;
+      setAutoSaveStatus('تم استيراد الاختبار وحفظه؛ التعديلات التالية ستُحفظ تلقائيًا.', 'saved');
+    }
     examsStatus.textContent = 'تم الاستيراد والحفظ على الجهاز.';
     renderExamsList();
     showToast(`تم استيراد «${name}».`);
