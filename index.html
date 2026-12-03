@@ -339,6 +339,14 @@ h1 em { color: var(--green); font-style: normal; }
 .workspace-actions { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 0 0 12px; }
 .workspace-buttons { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .workspace-buttons .button { min-height: 44px; padding-inline: 16px; font-size: 13px; }
+#workspaceActions[hidden], #accForm[hidden], #accKey[hidden], #accScan[hidden], #howto[hidden] { display: none !important; }
+.start-screen { margin: 8px 0 20px; padding: clamp(22px, 5vw, 38px); border: 1px solid #dce8df; border-radius: 24px; background: linear-gradient(140deg, #fff 5%, #eff7f2 100%); box-shadow: 0 10px 32px #20372e0a; }
+.start-screen h2 { margin: 0; font-size: clamp(23px, 4vw, 31px); }
+.start-screen p { max-width: 610px; margin: 9px 0 0; color: var(--muted); line-height: 1.8; font-size: 14px; }
+.start-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; max-width: 650px; margin-top: 23px; }
+.start-actions .button { min-height: 56px; border-radius: 14px; font-size: 14px; }
+.start-hint { margin-top: 17px !important; font-size: 11px !important; }
+@media (max-width: 480px) { .start-screen { padding: 21px 16px; } .start-actions { grid-template-columns: 1fr; gap: 8px; margin-top: 18px; } }
 @media (max-width: 520px) {
   .workspace-actions { margin-bottom: 10px; }
   .workspace-buttons .button { min-height: 46px; padding-inline: 14px; font-size: 12px; }
@@ -361,6 +369,12 @@ h1 em { color: var(--green); font-style: normal; }
 .exam-btns button.primary { background: var(--green); color: #fff; border-color: var(--green); }
 .exam-btns button.danger { color: #b3261e; }
 .exams-foot { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.create-exam-copy { margin: 8px 0 2px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.create-exam-form { display: grid; gap: 10px; margin-top: 16px; }
+.create-exam-form input { width: 100%; min-height: 48px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; }
+.create-exam-form .button { width: 100%; }
+.key-camera-note { margin: 10px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.key-camera-host .camera-stage { margin: 12px auto 0; }
 
 /* ===== الأكورديون: أقسام تُطوى ===== */
 .intro { padding: 40px 2px 18px; }
@@ -436,13 +450,24 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <h1 id="page-title">الورقة تدخل.<br /><em>الدرجة تطلع.</em><small style="display:block;color:var(--muted);font-size:14px;font-weight:700;margin-top:8px">الإصدار 4 — تحسين التقاط الحدود</small></h1>
       </section>
 
-      <div class="workspace-actions" aria-label="إدارة الاختبارات">
+      <section id="startScreen" class="start-screen" aria-labelledby="startTitle">
+        <h2 id="startTitle">كيف تريد أن تبدأ؟</h2>
+        <p>أنشئ اختبارًا باسمه أولًا، ثم جهّز نموذج الإجابة وصوّر أوراق الطلاب. أو افتح اختبارًا سابقًا للمتابعة من حيث توقفت.</p>
+        <div class="start-actions">
+          <button id="startNewExamButton" class="button button-primary" type="button">إنشاء اختبار جديد</button>
+          <button id="startExamsButton" class="button button-secondary" type="button">اختباراتي</button>
+        </div>
+        <p class="start-hint">لن تُحفظ أي إجابة أو ورقة قبل بدء اختبار باسم واضح.</p>
+      </section>
+
+      <div id="workspaceActions" class="workspace-actions" aria-label="إدارة الاختبارات" hidden>
         <div class="workspace-buttons">
+          <button id="newExamButton" class="button button-primary" type="button">إنشاء اختبار جديد</button>
           <button id="examsButton" class="button button-secondary exams-button" type="button">اختباراتي</button>
         </div>
       </div>
 
-      <section class="panel acc form-builder-panel" id="accForm" aria-labelledby="form-builder-title">
+      <section class="panel acc form-builder-panel" id="accForm" aria-labelledby="form-builder-title" hidden>
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accFormBody">
           <div class="step-number">١</div>
           <div class="heading-copy">
@@ -470,7 +495,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         </div></div></div>
       </section>
 
-      <section class="panel acc key-panel" id="accKey" aria-labelledby="key-title">
+      <section class="panel acc key-panel" id="accKey" aria-labelledby="key-title" hidden>
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accKeyBody">
           <div class="step-number">٢</div>
           <div class="heading-copy">
@@ -496,11 +521,13 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
             <label class="button button-secondary" for="templateInput"><span class="button-icon" aria-hidden="true">↑</span> استيراد ملف</label>
             <input id="templateInput" type="file" accept=".sahih,application/json" hidden />
           </div>
+          <p class="key-camera-note">تصوير نموذج الإجابة يكون هنا في القسم ٢. تصوير كروت الطلاب للتصحيح في القسم ٣.</p>
+          <div id="keyCameraHost" class="key-camera-host"></div>
         </div>
         </div></div></div>
       </section>
 
-      <section class="panel acc scan-panel is-locked" id="accScan" aria-labelledby="scan-title">
+      <section class="panel acc scan-panel is-locked" id="accScan" aria-labelledby="scan-title" hidden>
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accScanBody">
           <div class="step-number">٣</div>
           <div class="heading-copy">
@@ -554,7 +581,8 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <label class="bw-toggle" style="margin-top:0"><input id="skipBarcode" type="checkbox" /> <span>التصحيح بدون التحقق من الباركود</span></label>
           </div>
         </details>
-        <div id="cameraStage" class="camera-stage" hidden>
+        <div id="studentCameraHost" class="student-camera-host"></div>
+        <div id="cameraStage" class="camera-stage" data-mode="student" hidden>
           <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
           <canvas id="cameraFeed" aria-hidden="true"></canvas>
           <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
@@ -563,14 +591,14 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         </div>
         <div class="scan-actions">
           <button id="cameraButton" class="button button-primary" type="button" disabled>
-            <span class="button-icon" aria-hidden="true">▣</span> افتح الكاميرا
+            <span class="button-icon" aria-hidden="true">▣</span> تصوير كروت الطلاب
           </button>
           <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
             <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
             <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
           </label>
         </div>
-        <p id="autosaveStatus" class="autosave-status" role="status" aria-live="polite">ابدأ اختبارًا جديدًا باسم من «اختباراتي» أو افتح اختبارًا محفوظًا قبل إدخال الإجابات والتصحيح.</p>
+        <p id="autosaveStatus" class="autosave-status" role="status" aria-live="polite">التغييرات تحفظ تلقائيًا في سجل الاختبار المفتوح.</p>
         <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         </div></div></div>
       </section>
@@ -608,15 +636,26 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         </div>
       </div>
 
+      <div id="newExamOverlay" class="analysis-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="newExamTitle">
+        <div class="analysis-panel">
+          <div class="analysis-head">
+            <h2 id="newExamTitle">إنشاء اختبار جديد</h2>
+            <button id="newExamClose" class="text-button" type="button">إغلاق</button>
+          </div>
+          <p class="create-exam-copy">سمِّ الاختبار أولًا. بعدها ستفتح مساحة العمل، وتحفظ التغييرات تلقائيًا في سجل هذا الاختبار.</p>
+          <div class="create-exam-form">
+            <input id="examSaveName" type="text" maxlength="80" placeholder="مثال: اختبار الرياضيات — الفصل الأول" aria-label="اسم الاختبار" />
+            <button id="examSaveBtn" class="button button-primary" type="button">إنشاء الاختبار والبدء</button>
+          </div>
+          <div id="createExamStatus" class="exams-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
       <div id="examsOverlay" class="analysis-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="examsTitle">
         <div class="analysis-panel">
           <div class="analysis-head">
             <h2 id="examsTitle">اختباراتي</h2>
             <button id="examsClose" class="text-button" type="button">إغلاق</button>
-          </div>
-          <div class="exams-save">
-            <input id="examSaveName" type="text" maxlength="80" placeholder="اكتب اسم الاختبار لبدئه" />
-            <button id="examSaveBtn" class="button button-primary" type="button">بدء اختبار جديد</button>
           </div>
           <div id="examsStatus" class="exams-status"></div>
           <div id="examsList" class="exams-list"></div>
@@ -628,7 +667,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         </div>
       </div>
 
-      <section class="howto" aria-labelledby="howto-title">
+      <section id="howto" class="howto" aria-labelledby="howto-title" hidden>
         <div class="howto-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div>
           <h2 id="howto-title">لأفضل نتيجة</h2>
@@ -1740,6 +1779,8 @@ const cameraButton = document.getElementById('cameraButton');
 const fileButton = document.getElementById('fileButton');
 const imageInput = document.getElementById('imageInput');
 const cameraStage = document.getElementById('cameraStage');
+const keyCameraHost = document.getElementById('keyCameraHost');
+const studentCameraHost = document.getElementById('studentCameraHost');
 const cameraVideo = document.getElementById('cameraVideo');
 const cameraFeed = document.getElementById('cameraFeed');
 const cameraOverlay = document.getElementById('cameraOverlay');
@@ -2207,7 +2248,6 @@ function updateBuilderFormat() {
   };
   const changed = ['questionCount', 'columns', 'optionCount'].some(key => nextFormat[key] !== formFormat[key]);
   if (changed) {
-    detachExamBeforeModelChange();
     const oldKey = [...answerKey];
     stopCamera();
     designCodeFor(formFormat);
@@ -2284,7 +2324,7 @@ async function importTemplateFile(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
-  if (!currentExamId) { requestNewTestStart(); showToast('ابدأ اختبارًا بالاسم قبل استيراد مفتاح الإجابة.'); return; }
+  if (!currentExamId) { requestNewTestStart(); showToast('أنشئ اختبارًا باسم واضح قبل استيراد مفتاح الإجابة.'); return; }
   try {
     const packageData = JSON.parse(await file.text());
     const format = packageData?.format;
@@ -2443,7 +2483,7 @@ function stopCamera() {
   cameraVideo.srcObject = null;
   cameraStage.hidden = true;
   cameraBadge.classList.remove('has-markers');
-  cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">▣</span> افتح الكاميرا';
+  cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">▣</span> تصوير كروت الطلاب';
   cameraButton.classList.remove('button-secondary');
   cameraButton.classList.add('button-primary');
   cameraButton.disabled = busy || answerKey.some(answer => answer === null);
@@ -2489,7 +2529,7 @@ async function toggleCamera() {
     cameraStage.hidden = false;
     await cameraVideo.play();
     syncCameraOrientation();
-    cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">×</span> إيقاف الكاميرا';
+    cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">×</span> إيقاف تصوير الطلاب';
     cameraButton.classList.remove('button-primary');
     cameraButton.classList.add('button-secondary');
     cameraButton.disabled = false;
@@ -2565,7 +2605,7 @@ function checkLiveFrame() {
     if (detection.ok && cornersAreStable(detection, width, height)) {
       markerStreak++;
       cameraBadge.classList.add('has-markers');
-      cameraStatus.textContent = markerStreak < accuracy.markerFrames ? 'ثبتت الزوايا — لا تحرك الهاتف…' : 'تم تثبيت الحدود — جارٍ الالتقاط…';
+      cameraStatus.textContent = markerStreak < accuracy.markerFrames ? 'ثبتت الزوايا — لا تحرك الهاتف…' : (cameraMode === 'key' ? 'تم تثبيت نموذج الإجابة — جارٍ قراءته…' : 'تم تثبيت كرت الطالب — جارٍ تصحيحه…');
       if (markerStreak >= accuracy.markerFrames && !autoTriggered) {
         autoTriggered = true;
         // نحفظ اللقطة نفسها التي تحقّقنا من ثباتها بدقة كاملة، بدل التقاط إطار جديد بعد الانتظار.
@@ -2582,7 +2622,7 @@ function checkLiveFrame() {
         stableFrameCount = 0;
       }
       cameraBadge.classList.remove('has-markers');
-      cameraStatus.textContent = detection.ok ? 'الحدود تتحرك — ثبّت الورقة والهاتف…' : 'وجّه الكاميرا حتى تظهر العلامات الأربع…';
+      cameraStatus.textContent = detection.ok ? 'الحدود تتحرك — ثبّت الورقة والهاتف…' : `وجّه ${cameraMode === 'key' ? 'نموذج الإجابة' : 'كرت الطالب'} حتى تظهر العلامات الأربع…`;
     }
   }
   cameraFrame = requestAnimationFrame(checkLiveFrame);
@@ -3044,7 +3084,13 @@ resultsList.addEventListener('change', event => {
   }
 });
 
-cameraButton.addEventListener('click', toggleCamera);
+cameraButton.addEventListener('click', () => {
+  if (activeStream) { toggleCamera(); return; }
+  cameraMode = 'student';
+  cameraStage.dataset.mode = 'student';
+  studentCameraHost.append(cameraStage);
+  toggleCamera();
+});
 questionCountInput.addEventListener('input', updateBuilderFormat);
 columnCountInput.addEventListener('change', updateBuilderFormat);
 optionCountInput.addEventListener('change', updateBuilderFormat);
@@ -3070,6 +3116,8 @@ keyCameraButton.addEventListener('click', () => {
   }
   if (activeStream) stopCamera();
   cameraMode = 'key';
+  cameraStage.dataset.mode = 'key';
+  keyCameraHost.append(cameraStage);
   toggleCamera();
 });
 printResultsButton.addEventListener('click', () => {
@@ -3316,10 +3364,36 @@ const examsOverlay = document.getElementById('examsOverlay');
 const examsList = document.getElementById('examsList');
 const examsStatus = document.getElementById('examsStatus');
 const examSaveName = document.getElementById('examSaveName');
+const createExamStatus = document.getElementById('createExamStatus');
+const newExamOverlay = document.getElementById('newExamOverlay');
+const startScreenEl = document.getElementById('startScreen');
+const workspaceActionsEl = document.getElementById('workspaceActions');
 let examsDbPromise = null;
 let autoSaveTimer = 0, autoSaveNamePromptOpen = false, autoSaveContextId = 0;
-let pendingDetachedSave = Promise.resolve();
 let autoSaveInFlight = Promise.resolve();
+
+function showWorkspace() {
+  startScreenEl.hidden = true;
+  workspaceActionsEl.hidden = false;
+  ['accForm', 'accKey', 'accScan', 'howto'].forEach(id => { document.getElementById(id).hidden = false; });
+}
+function showStartScreen() {
+  startScreenEl.hidden = false;
+  workspaceActionsEl.hidden = true;
+  ['accForm', 'accKey', 'accScan', 'howto'].forEach(id => { document.getElementById(id).hidden = true; });
+}
+function openCreateExam() {
+  autoSaveNamePromptOpen = true;
+  examSaveName.value = '';
+  createExamStatus.textContent = '';
+  newExamOverlay.hidden = false;
+  setTimeout(() => examSaveName.focus(), 30);
+}
+function closeCreateExam() {
+  newExamOverlay.hidden = true;
+  autoSaveNamePromptOpen = false;
+  if (!currentExamId) setAutoSaveStatus('لم يبدأ اختبار بعد؛ ابدأه بكتابة اسمه.', 'pending');
+}
 
 function examsDb() {
   if (!examsDbPromise) examsDbPromise = new Promise((resolve, reject) => {
@@ -3397,29 +3471,9 @@ function setAutoSaveStatus(message, state = '') {
 }
 
 function requestNewTestStart() {
-  if (autoSaveNamePromptOpen) return;
-  autoSaveNamePromptOpen = true;
-  examSaveName.value = '';
-  openExams();
-  examsStatus.textContent = 'لا يبدأ الاختبار ولا تُسجّل الإجابات قبل كتابة اسم والضغط على «بدء اختبار جديد». أو افتح اختبارًا محفوظًا للمتابعة.';
-  setAutoSaveStatus('ابدأ باسم اختبار جديد أو افتح اختبارًا محفوظًا.', 'pending');
-  examSaveName.focus();
-}
-
-function detachExamBeforeModelChange() {
-  if (!currentExamId) return;
-  const oldId = currentExamId;
-  const oldName = examSaveName.value || examTitleEl.value.trim() || 'اختبار';
-  const oldData = examSnapshot(oldName);
-  if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
-  autoSaveContextId++;
-  currentExamId = null;
-  examSaveName.value = '';
-  autoSaveNamePromptOpen = false;
-  pendingDetachedSave = Promise.all([pendingDetachedSave, autoSaveInFlight]).then(() => dbPut({ id: oldId, name: oldName, savedAt: oldData.savedAt, papers: oldData.results.length, data: oldData })).catch(() => {
-    setAutoSaveStatus('تعذر حفظ آخر تعديل قبل تغيير النموذج.', 'error');
-  });
-  setAutoSaveStatus('تغيّر النموذج؛ حُفظ الاختبار السابق كما هو. ابدأ اختبارًا جديدًا باسمه قبل متابعة الإجابات.', 'pending');
+  if (!newExamOverlay.hidden) return;
+  openCreateExam();
+  createExamStatus.textContent = 'اكتب اسم الاختبار للمتابعة؛ لن تُسجّل إجابات قبل إنشائه.';
 }
 
 function resetWorkingTest({ clearTitle = true } = {}) {
@@ -3437,7 +3491,7 @@ function resetWorkingTest({ clearTitle = true } = {}) {
 async function startNewTest(name) {
   name = String(name || '').trim();
   if (!name) {
-    examsStatus.textContent = 'اكتب اسم الاختبار أولًا؛ لن يبدأ الاختبار قبل تسميته.';
+    createExamStatus.textContent = 'اكتب اسم الاختبار أولًا؛ لن يبدأ الاختبار قبل تسميته.';
     examSaveName.focus();
     return false;
   }
@@ -3445,7 +3499,7 @@ async function startNewTest(name) {
   try {
     const duplicate = (await dbAll()).some(rec => rec.name === name);
     if (duplicate) {
-      examsStatus.textContent = 'يوجد اختبار محفوظ بهذا الاسم. افتحه من القائمة، أو اختر اسمًا مختلفًا لبدء اختبار جديد.';
+      createExamStatus.textContent = 'يوجد اختبار محفوظ بهذا الاسم. افتحه من «اختباراتي»، أو اختر اسمًا مختلفًا.';
       examSaveName.focus();
       return false;
     }
@@ -3461,15 +3515,17 @@ async function startNewTest(name) {
     const data = examSnapshot(name);
     await dbPut({ id, name, savedAt: data.savedAt, papers: 0, data });
     if (contextId !== autoSaveContextId || currentExamId !== id) return false;
+    createExamStatus.textContent = '';
     examsStatus.textContent = `بدأ الاختبار «${name}». ستُحفظ التغييرات تلقائيًا في سجله.`;
     setAutoSaveStatus(`الاختبار «${name}» نشط؛ الحفظ تلقائي.`, 'saved');
     await renderExamsList();
-    closeExams();
+    closeCreateExam();
+    showWorkspace();
     showToast(`بدأ الاختبار «${name}».`);
     return true;
   } catch (error) {
     if (id && currentExamId === id) currentExamId = null;
-    examsStatus.textContent = 'تعذر بدء الاختبار أو حفظ سجله على هذا الجهاز.';
+    createExamStatus.textContent = 'تعذر بدء الاختبار أو حفظ سجله على هذا الجهاز.';
     setAutoSaveStatus('تعذر إنشاء الاختبار. تحقق من مساحة التخزين وحاول مجددًا.', 'error');
     return false;
   }
@@ -3478,7 +3534,7 @@ async function startNewTest(name) {
 function scheduleAutoSave() {
   if (!currentExamId) {
     if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
-    setAutoSaveStatus('لا يوجد اختبار نشط؛ ابدأ اختبارًا بالاسم من «اختباراتي» لحفظ التغييرات.', 'pending');
+    setAutoSaveStatus('لا يوجد اختبار نشط؛ أنشئ اختبارًا باسم واضح لحفظ التغييرات.', 'pending');
     return;
   }
   if (autoSaveTimer) clearTimeout(autoSaveTimer);
@@ -3495,7 +3551,7 @@ function queueAutoSave() {
 async function runAutoSave() {
   autoSaveTimer = 0;
   if (!currentExamId) {
-    setAutoSaveStatus('لا يوجد اختبار نشط؛ ابدأ اختبارًا بالاسم من «اختباراتي».', 'pending');
+    setAutoSaveStatus('لا يوجد اختبار نشط؛ أنشئ اختبارًا جديدًا من شاشة البداية.', 'pending');
     return;
   }
   const contextId = autoSaveContextId;
@@ -3507,7 +3563,8 @@ async function runAutoSave() {
       currentExamId = null;
       examSaveName.value = '';
       resetWorkingTest();
-      setAutoSaveStatus('لم يُعثر على سجل الاختبار؛ أُفرغت البيانات. افتح اختبارًا محفوظًا أو ابدأ اختبارًا جديدًا بالاسم.', 'error');
+      showStartScreen();
+      setAutoSaveStatus('لم يُعثر على سجل الاختبار؛ أُفرغت البيانات. افتح اختبارًا محفوظًا أو أنشئ اختبارًا جديدًا.', 'error');
       return;
     }
     const saved = await saveCurrentExam(current.name);
@@ -3531,7 +3588,6 @@ async function flushPendingAutoSave() {
     if (currentExamId) await queueAutoSave();
   }
   await autoSaveInFlight;
-  await pendingDetachedSave;
 }
 window.addEventListener('pagehide', flushPendingAutoSave);
 document.addEventListener('visibilitychange', () => {
@@ -3591,7 +3647,7 @@ async function renderExamsList() {
   let all = [];
   try { all = (await dbAll()).sort((a, b) => b.savedAt - a.savedAt); } catch (e) {}
   examsList.innerHTML = '';
-  if (!all.length) { examsList.innerHTML = '<div class="exams-empty">لا توجد اختبارات محفوظة.</div>'; }
+    if (!all.length) { examsList.innerHTML = '<div class="exams-empty">لا توجد اختبارات محفوظة بعد. أنشئ اختبارًا جديدًا من الشاشة السابقة.</div>'; }
   for (const rec of all) {
     const row = document.createElement('div');
     row.className = 'exam-item' + (rec.id === currentExamId ? ' is-current' : '');
@@ -3615,6 +3671,8 @@ async function renderExamsList() {
           examSaveName.value = rec.name;
           updateKeyState(false);
           autoSaveNamePromptOpen = false;
+          closeCreateExam();
+          showWorkspace();
           setAutoSaveStatus('الاختبار مفتوح؛ التعديلات تُحفظ تلقائيًا.', 'saved');
           closeExams(); showToast(`تم فتح «${rec.name}».`);
         } catch (e) { showToast(e?.message || 'تعذر فتح الاختبار.'); }
@@ -3645,13 +3703,13 @@ async function renderExamsList() {
         }
         try {
           await autoSaveInFlight;
-          await pendingDetachedSave;
           await dbDelete(rec.id);
           if (wasActive) {
             resetWorkingTest();
             examSaveName.value = '';
+            showStartScreen();
             examsStatus.textContent = 'حُذف الاختبار النشط، وأُفرغت بياناته من الشاشة.';
-            setAutoSaveStatus('لا يوجد اختبار نشط؛ ابدأ اختبارًا جديدًا بكتابة اسمه.', 'pending');
+            setAutoSaveStatus('لا يوجد اختبار نشط؛ أنشئ اختبارًا جديدًا من شاشة البداية.', 'pending');
           }
           await renderExamsList();
         } catch (error) {
@@ -3666,22 +3724,22 @@ async function renderExamsList() {
 }
 
 async function openExams() {
-  if (!autoSaveNamePromptOpen) examSaveName.value = '';
   examsStatus.textContent = '';
   examsOverlay.hidden = false;
   renderExamsList();
 }
 function closeExams() {
   examsOverlay.hidden = true;
-  if (!currentExamId && autoSaveNamePromptOpen) {
-    autoSaveNamePromptOpen = false;
-    setAutoSaveStatus('لم يبدأ اختبار بعد؛ ابدأه بكتابة اسم من «اختباراتي».', 'pending');
-  }
 }
 
+document.getElementById('startNewExamButton').addEventListener('click', openCreateExam);
+document.getElementById('startExamsButton').addEventListener('click', openExams);
+document.getElementById('newExamButton').addEventListener('click', openCreateExam);
 document.getElementById('examsButton').addEventListener('click', openExams);
 document.getElementById('examsClose').addEventListener('click', closeExams);
 examsOverlay.addEventListener('click', e => { if (e.target === examsOverlay) closeExams(); });
+document.getElementById('newExamClose').addEventListener('click', closeCreateExam);
+newExamOverlay.addEventListener('click', e => { if (e.target === newExamOverlay) closeCreateExam(); });
 document.getElementById('deleteAllExamsBtn').addEventListener('click', async () => {
   if (!confirm('حذف جميع الاختبارات المحفوظة نهائيًا وإفراغ الاختبار الظاهر؟')) return;
   const previousId = currentExamId;
@@ -3689,14 +3747,14 @@ document.getElementById('deleteAllExamsBtn').addEventListener('click', async () 
   autoSaveContextId++;
   try {
     await autoSaveInFlight;
-    await pendingDetachedSave;
     await dbClear();
     currentExamId = null;
     autoSaveNamePromptOpen = false;
     examSaveName.value = '';
     resetWorkingTest();
+    showStartScreen();
     examsStatus.textContent = 'حُذفت جميع الاختبارات وأُفرغت أوراق الإجابة والنتائج من الشاشة.';
-    setAutoSaveStatus('لا توجد اختبارات نشطة؛ ابدأ اختبارًا جديدًا بكتابة اسمه.', 'pending');
+    setAutoSaveStatus('لا توجد اختبارات نشطة؛ أنشئ اختبارًا جديدًا من شاشة البداية.', 'pending');
     await renderExamsList();
   } catch (error) {
     currentExamId = previousId;
@@ -3738,6 +3796,7 @@ document.getElementById('examImportInput').addEventListener('change', async even
       updateKeyState(false);
       await renderExamsList();
       closeExams();
+      showWorkspace();
       showToast(`تم استيراد «${name}».`);
     } else {
       currentExamId = null;
@@ -3747,7 +3806,11 @@ document.getElementById('examImportInput').addEventListener('change', async even
   } catch (e) { showToast(e?.message || 'تعذر استيراد الملف.'); }
 });
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !examsOverlay.hidden) closeExams(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!newExamOverlay.hidden) closeCreateExam();
+  if (!examsOverlay.hidden) closeExams();
+});
 
 // تسجيل العمل بدون إنترنت (يعمل عند الفتح من رابط https)
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
