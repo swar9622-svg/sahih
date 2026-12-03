@@ -2204,6 +2204,7 @@ function updateBuilderFormat() {
   };
   const changed = ['questionCount', 'columns', 'optionCount'].some(key => nextFormat[key] !== formFormat[key]);
   if (changed) {
+    detachExamBeforeModelChange();
     const oldKey = [...answerKey];
     stopCamera();
     designCodeFor(formFormat);
@@ -2291,6 +2292,7 @@ async function importTemplateFile(event) {
     const questionCount = Math.max(1, Math.min(100, Math.round(Number(format.questionCount))));
     const columns = Math.max(1, Math.min(4, Math.round(Number(format.columns))));
     const optionCount = Math.max(2, Math.min(6, Math.round(Number(format.optionCount))));
+    detachExamBeforeModelChange();
     stopCamera();
     formFormat = { questionCount, columns, optionCount, dynamic: true, code, savedTemplate: { ...template, code } };
     questionCountInput.value = String(questionCount);
@@ -3333,11 +3335,15 @@ const dbPut = rec => dbRun('readwrite', st => st.put(rec));
 const dbDelete = id => dbRun('readwrite', st => st.delete(id));
 
 function examSnapshot(name) {
+  const activeTemplate = formFormat.savedTemplate?.code === formFormat.code
+    ? formFormat.savedTemplate
+    : (loadAnswerTemplate()?.code === formFormat.code ? loadAnswerTemplate() : null);
   return JSON.parse(JSON.stringify({
     type: 'sahih-exam', version: 1, name, savedAt: Date.now(),
     examTitle: examTitleEl.value, examMax: examMaxEl.value,
-    options: { sensitivity: sensitivityEl.value, captureAccuracy: captureAccuracy.value, bwProcessing: document.getElementById('bwProcessing').checked, whitePaper: document.getElementById('whitePaper').checked, autoPickDarkest: document.getElementById('autoPickDarkest').checked, autoPickMax: document.getElementById('autoPickMax').checked, skipBarcode: document.getElementById('skipBarcode').checked },
-    format: formFormat, answerKey, template: localStorage.getItem('sahih-answer-template'),
+    options: { cameraOrientation: cameraOrientation.value, sensitivity: sensitivityEl.value, captureAccuracy: captureAccuracy.value, bwProcessing: document.getElementById('bwProcessing').checked, whitePaper: document.getElementById('whitePaper').checked, autoPickDarkest: document.getElementById('autoPickDarkest').checked, autoPickMax: document.getElementById('autoPickMax').checked, skipBarcode: document.getElementById('skipBarcode').checked },
+    format: formFormat, answerKey,
+    template: activeTemplate ? JSON.stringify(activeTemplate) : null,
     nextResultId, results,
   }));
 }
@@ -3354,6 +3360,10 @@ async function saveCurrentExam(name) {
     if (contextId !== autoSaveContextId || activeId !== currentExamId) return false;
     const current = activeId ? all.find(r => r.id === activeId) : null;
     const same = all.find(r => r.name === name);
+    if (!current && same) {
+      showToast('يوجد اختبار محفوظ بهذا الاسم. اختر اسمًا مختلفًا حتى لا يُستبدل.');
+      return false;
+    }
     if (current && same && same.id !== current.id) {
       showToast('هذا الاسم مستخدم لاختبار آخر. اختر اسمًا مختلفًا.');
       return false;
@@ -3382,6 +3392,16 @@ function requestAutoSaveName() {
   examsStatus.textContent = 'احفظ هذا الاختبار باسمه مرة واحدة لتفعيل الحفظ التلقائي.';
   setAutoSaveStatus('بانتظار تسمية الاختبار في «اختباراتي».', 'pending');
   examSaveName.focus();
+}
+
+function detachExamBeforeModelChange() {
+  if (!currentExamId) return;
+  if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
+  autoSaveContextId++;
+  currentExamId = null;
+  examSaveName.value = '';
+  autoSaveNamePromptOpen = false;
+  setAutoSaveStatus('تغيّر النموذج؛ بقي الاختبار المحفوظ السابق كما هو. سيُطلب اسم مستقل لهذا النموذج.', 'pending');
 }
 
 function scheduleAutoSave() {
@@ -3434,10 +3454,12 @@ async function restoreExam(data) {
     throw new Error('ملف الاختبار غير صالح.');
   }
   stopCamera();
-  if (data.template) localStorage.setItem('sahih-answer-template', data.template);
   const f = data.format;
   let restoredTemplate = null;
   try { restoredTemplate = data.template ? JSON.parse(data.template) : null; } catch (_) {}
+  if (restoredTemplate?.code !== f.code) restoredTemplate = null;
+  if (restoredTemplate) localStorage.setItem('sahih-answer-template', JSON.stringify(restoredTemplate));
+  else localStorage.removeItem('sahih-answer-template');
   formFormat = { questionCount: f.questionCount, columns: f.columns, optionCount: f.optionCount, dynamic: true, code: f.code, ...(restoredTemplate ? { savedTemplate: { ...restoredTemplate, code: f.code } } : {}) };
   questionCountInput.value = String(f.questionCount);
   columnCountInput.value = String(f.columns);
@@ -3449,6 +3471,7 @@ async function restoreExam(data) {
   if (data.examMax !== undefined) examMaxEl.value = data.examMax;
   const opt = data.options || {};
   const setSelect = (el, v) => { if (v !== undefined && [...el.options].some(o => o.value === v)) el.value = v; };
+  setSelect(cameraOrientation, opt.cameraOrientation);
   setSelect(sensitivityEl, opt.sensitivity);
   setSelect(captureAccuracy, opt.captureAccuracy);
   if (typeof opt.bwProcessing === 'boolean') document.getElementById('bwProcessing').checked = opt.bwProcessing;
@@ -3566,7 +3589,13 @@ document.getElementById('examImportInput').addEventListener('change', async even
     if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = 0; }
     autoSaveContextId++;
     await restoreExam(data);
-    const name = String(data.name || file.name.replace(/\.sahih\.json$|\.json$/i, '') || 'اختبار مستورد');
+    let name = String(data.name || file.name.replace(/\.sahih\.json$|\.json$/i, '') || 'اختبار مستورد');
+    const existingNames = new Set((await dbAll()).map(rec => rec.name));
+    if (existingNames.has(name)) {
+      const baseName = name;
+      let suffix = 2;
+      while (existingNames.has(name)) name = `${baseName} (${suffix++})`;
+    }
     examSaveName.value = name;
     currentExamId = null;
     if (await saveCurrentExam(name)) {
