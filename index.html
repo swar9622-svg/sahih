@@ -361,6 +361,50 @@ h1 em { color: var(--green); font-style: normal; }
 .exam-btns button.primary { background: var(--green); color: #fff; border-color: var(--green); }
 .exam-btns button.danger { color: #b3261e; }
 .exams-foot { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ===== الأكورديون: أقسام تُطوى ===== */
+.intro { padding: 40px 2px 18px; }
+h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
+@media (max-width: 480px) { .intro { padding: 24px 1px 14px; } h1 { font-size: 34px; } }
+.panel.acc { padding: 0; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+.acc-head { display: flex; align-items: center; gap: 13px; margin: 0; padding: 18px 22px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.acc-head:focus-visible { outline: 2px solid #8cc4ad; outline-offset: -3px; border-radius: var(--radius); }
+.acc.is-open .acc-head { padding-bottom: 14px; }
+.acc-head .heading-copy { min-width: 0; }
+.acc-head .acc-sum, .acc-head .acc-desc { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.acc:not(.is-open) .acc-desc { display: none; }
+.acc.is-open .acc-sum { display: none; }
+.acc-sum.is-good { color: var(--green); font-weight: 700; }
+.acc-chev { flex: 0 0 28px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; background: var(--surface-soft); transition: transform .25s ease, background .2s; }
+.acc-chev::before { content: ""; width: 7px; height: 7px; border-right: 2px solid #5f6c65; border-bottom: 2px solid #5f6c65; transform: translateY(-2px) rotate(45deg); }
+.acc.is-open .acc-chev { transform: rotate(180deg); background: var(--green-wash); }
+.acc.is-open .acc-chev::before { border-right-color: var(--green); border-bottom-color: var(--green); }
+.acc-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .3s ease, visibility 0s linear .3s; }
+.acc.is-open .acc-body { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .3s ease, visibility 0s; }
+.acc-inner { overflow: hidden; min-height: 0; }
+.acc-pad { padding: 4px 22px 24px; }
+.acc.is-done .step-number { color: #fff; background: var(--green); }
+.acc.is-locked:not(.is-open) .acc-head { opacity: .72; }
+.acc.is-locked:not(.is-open) .step-number { color: #8b958f; background: var(--surface-soft); }
+.acc.is-open { border-color: #cfe3d9; box-shadow: 0 8px 26px #20372e12; }
+@media (max-width: 480px) {
+  .panel.acc { padding: 0; }
+  .acc-head { padding: 15px 14px; gap: 10px; }
+  .acc-pad { padding: 2px 14px 18px; }
+}
+@media print { .acc-body { visibility: visible !important; } }
+/* إعدادات متقدمة */
+.adv { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fafbf9; }
+.adv > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 15px; cursor: pointer; font-size: 13px; font-weight: 740; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.adv > summary::-webkit-details-marker { display: none; }
+.adv > summary small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.adv > summary::after { content: ""; flex: 0 0 8px; width: 8px; height: 8px; border-right: 2px solid #5f6c65; border-bottom: 2px solid #5f6c65; transform: rotate(45deg); transition: transform .2s; }
+.adv[open] > summary::after { transform: rotate(225deg); }
+.adv-body { padding: 4px 15px 14px; }
+.scan-panel .scan-actions { margin-top: 0; }
+.scan-panel .scan-actions .button-primary { min-height: 54px; font-size: 14px; }
+.scan-panel .camera-stage { margin-top: 14px; }
+.scan-panel .scan-message { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -384,14 +428,17 @@ h1 em { color: var(--green); font-style: normal; }
         </div>
       </div>
 
-      <section class="panel form-builder-panel" aria-labelledby="form-builder-title">
-        <div class="panel-heading">
+      <section class="panel acc form-builder-panel" id="accForm" aria-labelledby="form-builder-title">
+        <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accFormBody">
           <div class="step-number">١</div>
           <div class="heading-copy">
             <h2 id="form-builder-title">إنشاء نموذج إجابة</h2>
-            <p>اختر عدد الأسئلة والأعمدة والخيارات، ثم نزّل الورقة للطباعة.</p>
+            <p class="acc-desc">اختر عدد الأسئلة والأعمدة والخيارات، ثم نزّل الورقة للطباعة.</p>
+            <p class="acc-sum" id="sumForm">اختر التخطيط ونزّل الورقة للطباعة</p>
           </div>
+          <span class="acc-chev" aria-hidden="true"></span>
         </div>
+        <div class="acc-body" id="accFormBody"><div class="acc-inner"><div class="acc-pad">
         <div class="form-builder-controls">
           <label class="builder-field" for="questionCount"><span>عدد الأسئلة</span><input id="questionCount" type="number" min="1" max="100" step="1" value="14" inputmode="numeric" /></label>
           <label class="builder-field" for="columnCount"><span>عدد الأعمدة</span><select id="columnCount"><option value="1">عمود واحد</option><option value="2" selected>عمودان</option><option value="3">٣ أعمدة</option><option value="4">٤ أعمدة</option></select></label>
@@ -409,17 +456,21 @@ h1 em { color: var(--green); font-style: normal; }
             <input id="templateInput" type="file" accept=".sahih,application/json" hidden />
           </div>
         </div>
+        </div></div></div>
       </section>
 
-      <section class="panel key-panel" aria-labelledby="key-title">
-        <div class="panel-heading">
+      <section class="panel acc key-panel" id="accKey" aria-labelledby="key-title">
+        <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accKeyBody">
           <div class="step-number">٢</div>
           <div class="heading-copy">
             <h2 id="key-title">نموذج الإجابة</h2>
-            <p>اختر الإجابة الصحيحة لكل سؤال.</p>
+            <p class="acc-desc">اختر الإجابة الصحيحة لكل سؤال.</p>
+            <p class="acc-sum" id="sumKey">أكمل الإجابات الصحيحة</p>
           </div>
           <div class="key-progress"><strong id="keyProgress">٠</strong><span> / ١٤</span></div>
+          <span class="acc-chev" aria-hidden="true"></span>
         </div>
+        <div class="acc-body" id="accKeyBody"><div class="acc-inner"><div class="acc-pad">
         <div id="answerKey" class="key-grid" role="group" aria-label="مفتاح الإجابة، 14 سؤالًا"></div>
         <div class="exam-meta">
           <label>عنوان الاختبار (يظهر في PDF)<input id="examTitle" type="text" maxlength="80" placeholder="مثال: اختبار الفصل الأول" /></label>
@@ -432,21 +483,45 @@ h1 em { color: var(--green); font-style: normal; }
             <button id="clearKey" class="button button-secondary" type="button">مسح المفتاح</button>
           </div>
         </div>
+        </div></div></div>
       </section>
 
-      <section class="panel scan-panel" aria-labelledby="scan-title">
-        <div class="panel-heading">
+      <section class="panel acc scan-panel is-locked" id="accScan" aria-labelledby="scan-title">
+        <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accScanBody">
           <div class="step-number">٣</div>
           <div class="heading-copy">
             <h2 id="scan-title">صوّر كرت الإجابة</h2>
+            <p class="acc-desc">افتح الكاميرا أو اختر صورًا للتصحيح.</p>
+            <p class="acc-sum" id="sumScan">أدخل نموذج الإجابة أولًا</p>
           </div>
+          <span class="acc-chev" aria-hidden="true"></span>
         </div>
-
+        <div class="acc-body" id="accScanBody"><div class="acc-inner"><div class="acc-pad">
         <div id="keyGate" class="key-gate">
           <span class="gate-icon" aria-hidden="true">↟</span>
           <span>أدخل نموذج الإجابة أولًا لبدء التصحيح.</span>
         </div>
+        <div class="scan-actions">
+          <button id="cameraButton" class="button button-primary" type="button" disabled>
+            <span class="button-icon" aria-hidden="true">▣</span> افتح الكاميرا
+          </button>
+          <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
+            <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
+            <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
+          </label>
+        </div>
+        <div id="cameraStage" class="camera-stage" hidden>
+          <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
+          <canvas id="cameraFeed" aria-hidden="true"></canvas>
+          <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
+          <div id="cameraBadge" class="camera-badge"><span class="live-dot"></span><span id="cameraStatus">ابحث عن العلامات السوداء…</span></div>
+          <button id="captureNow" class="capture-button" type="button" aria-label="التقاط الصورة الآن"><span></span></button>
+        </div>
 
+        <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
+        <details class="adv">
+          <summary><span>إعدادات متقدمة<small>الدقة، الحساسية، أبيض وأسود، الباركود</small></span></summary>
+          <div class="adv-body">
         <div class="camera-orientation">
           <div class="camera-setting">
             <label for="cameraOrientation">نسبة الكاميرا</label>
@@ -481,25 +556,9 @@ h1 em { color: var(--green); font-style: normal; }
           <label class="bw-toggle" id="autoPickMaxLabel" style="margin:0;opacity:.45" title="يعمل مع الاعتماد التلقائي: يقرأ كل الأسئلة بلا «؟» إلا الفارغ"><input id="autoPickMax" type="checkbox" disabled /> <span>الأقصى</span></label>
         </div>
         <label class="bw-toggle" style="margin-top:0"><input id="skipBarcode" type="checkbox" /> <span>التصحيح بدون التحقق من الباركود</span></label>
-
-        <div id="cameraStage" class="camera-stage" hidden>
-          <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
-          <canvas id="cameraFeed" aria-hidden="true"></canvas>
-          <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
-          <div id="cameraBadge" class="camera-badge"><span class="live-dot"></span><span id="cameraStatus">ابحث عن العلامات السوداء…</span></div>
-          <button id="captureNow" class="capture-button" type="button" aria-label="التقاط الصورة الآن"><span></span></button>
-        </div>
-
-        <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
-        <div class="scan-actions">
-          <button id="cameraButton" class="button button-primary" type="button" disabled>
-            <span class="button-icon" aria-hidden="true">▣</span> افتح الكاميرا
-          </button>
-          <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
-            <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
-            <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
-          </label>
-        </div>
+          </div>
+        </details>
+        </div></div></div>
       </section>
 
       <section id="resultsSection" class="results-section" aria-labelledby="results-title" hidden>
@@ -1870,6 +1929,7 @@ function updateKeyState(rerenderResults = true) {
   imageInput.disabled = !complete || busy;
   fileButton.classList.toggle('is-disabled', !complete || busy);
   fileButton.setAttribute('aria-disabled', String(!complete || busy));
+  if (typeof window.__accSync === 'function') window.__accSync(filled, complete);
   if (rerenderResults && results.length && complete) {
     results.forEach(result => {
       if (result.answerKey.length === answerKey.length) {
@@ -3406,6 +3466,52 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !examsOver
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+
+// ===== أكورديون الأقسام =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const panels = { form: $('accForm'), key: $('accKey'), scan: $('accScan') };
+  const sums = { form: $('sumForm'), key: $('sumKey'), scan: $('sumScan') };
+  const setOpen = (el, open) => {
+    el.classList.toggle('is-open', open);
+    const head = el.querySelector('.acc-head');
+    head.setAttribute('aria-expanded', String(open));
+  };
+  Object.values(panels).forEach(el => {
+    const head = el.querySelector('.acc-head');
+    const toggle = e => {
+      if (e.target.closest('button:not(.acc-head), a, input, select')) return;
+      setOpen(el, !el.classList.contains('is-open'));
+    };
+    head.addEventListener('click', toggle);
+    head.addEventListener('keydown', e => {
+      if (e.target !== head) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); }
+    });
+  });
+  // الحالة الابتدائية: النموذج مطوي، المفتاح مفتوح، التصحيح مطوي حتى يكتمل المفتاح
+  setOpen(panels.form, false); setOpen(panels.key, true); setOpen(panels.scan, false);
+  let wasComplete = false, firstSync = true;
+  const nf = new Intl.NumberFormat('ar-SA');
+  window.__accSync = function (filled, complete) {
+    const total = formFormat.questionCount;
+    const cols = formFormat.columns, opts = formFormat.optionCount;
+    sums.form.textContent = `${nf.format(total)} سؤالًا · ${cols === 1 ? 'عمود واحد' : cols === 2 ? 'عمودان' : nf.format(cols) + ' أعمدة'} · ${nf.format(opts)} خيارات`;
+    sums.key.textContent = complete ? `المفتاح مكتمل — ${nf.format(total)} / ${nf.format(total)}` : `أُدخل ${nf.format(filled)} من ${nf.format(total)} إجابة`;
+    sums.key.classList.toggle('is-good', complete);
+    panels.key.classList.toggle('is-done', complete);
+    panels.scan.classList.toggle('is-locked', !complete);
+    sums.scan.textContent = complete ? 'جاهز — افتح الكاميرا أو اختر صورًا' : 'أدخل نموذج الإجابة أولًا';
+    sums.scan.classList.toggle('is-good', complete);
+    if (complete && !wasComplete) {
+      // اكتمل المفتاح: اطوِ القسم ٢ وافتح ٣
+      setOpen(panels.key, false); setOpen(panels.scan, true);
+      if (!firstSync) setTimeout(() => panels.scan.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    }
+    wasComplete = complete; firstSync = false;
+  };
+  window.__accSync(answerKey.filter(a => a !== null).length, answerKey.every(a => a !== null));
+})();
 </script>
 </body>
 </html>
