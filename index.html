@@ -435,180 +435,242 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .autosave-status[data-state="error"] { color: var(--red); }
 .key-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .key-actions .button { min-width: 0; }
-
-/* ===== تحسينات بصرية فقط — دون تغيير وظائف التطبيق ===== */
+/* ===== تنسيق هادئ ومضغوط ومتوازن ===== */
 :root {
-  --paper: #f3f6f3;
-  --surface-soft: #eef3ef;
-  --ink: #1c2924;
-  --muted: #65736b;
-  --line: #dce5dd;
-  --green: #0f7863;
-  --green-dark: #095d4d;
-  --green-wash: #e5f3ed;
-  --radius: 20px;
+  --paper: #f6f7f5;
+  --surface: #fff;
+  --surface-soft: #f0f3f0;
+  --ink: #26312c;
+  --muted: #77817b;
+  --line: #e5e9e5;
+  --green: #267b68;
+  --green-dark: #1b6656;
+  --green-wash: #edf5f1;
+  --radius: 14px;
 }
-html { scroll-behavior: smooth; }
-body { font-size: 15px; line-height: 1.65; }
-.shell { width: min(100% - 48px, 1080px); }
-.topbar { min-height: 78px; }
-.brand { font-size: 25px; }
-.privacy-chip { font-size: 13px; padding: 10px 14px; }
-.intro { max-width: 760px; padding-block: 42px 24px; }
-h1 { letter-spacing: -.6px; line-height: 1.3; }
-.intro > p { font-size: 17px; }
-.panel, .result-card { border-color: #dce5dd; box-shadow: 0 8px 26px rgba(28, 55, 42, .055); }
-.panel { padding: 28px 30px; margin-top: 20px; }
-.acc-head { padding: 21px 25px; gap: 16px; }
-.heading-copy h2, .results-heading h2 { font-size: 20px; }
-.heading-copy p, .acc-head .acc-sum, .acc-head .acc-desc { font-size: 14px; }
-.step-number { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; font-size: 18px; }
-.acc-chev { width: 34px; height: 34px; flex-basis: 34px; }
-.acc-pad { padding: 6px 25px 26px; }
-.button { min-height: 52px; padding-inline: 19px; border-radius: 14px; font-size: 15px; font-weight: 760; }
-.button-icon, .upload-icon { font-size: 21px; }
-.start-screen { padding: 34px; border-radius: 25px; }
-.start-screen h2 { font-size: 29px; }
-.start-screen p { font-size: 16px; }
-.start-actions .button { min-height: 62px; font-size: 16px; }
-.key-grid { column-gap: 12px; }
-.key-grid > .key-item { margin-bottom: 11px; }
-.key-item { gap: 9px; padding: 10px 11px; border-radius: 13px; }
-.question-number { width: 30px; height: 30px; flex-basis: 30px; font-size: 13px; }
-.option-set { gap: 5px; }
-.option-choice { height: 36px; max-width: 38px; border-radius: 10px; font-size: 15px; }
-.key-progress { font-size: 14px; }
-.key-progress strong { font-size: 23px; }
-.key-actions { gap: 9px; }
-.key-actions .button { min-height: 49px; font-size: 14px; }
-.builder-field { font-size: 13px; gap: 8px; }
-.builder-field input, .builder-field select { min-height: 48px; height: 48px; font-size: 15px; border-radius: 12px; }
-.exam-meta label { font-size: 13px; gap: 7px; }
-.exam-meta input { min-height: 46px; font-size: 15px; }
-.scan-panel .scan-actions { gap: 10px; }
-.scan-panel .scan-actions .button,
-.scan-panel .scan-actions .button-primary,
-.scan-panel .scan-actions .button-secondary { height: 50px; min-height: 50px; font-size: 14px; border-radius: 12px; }
-.scan-panel .scan-actions .button-primary { min-height: 56px; font-size: 15px; }
-.camera-orientation { font-size: 13px; gap: 10px; }
-.camera-setting { grid-template-rows: minmax(32px, auto) 46px; }
-.camera-orientation select { min-height: 46px; font-size: 14px; border-radius: 11px; }
-.bw-toggle { min-height: 44px; font-size: 14px; padding: 9px 13px; }
-.bw-toggle input { width: 20px; height: 20px; }
-.scan-message, .key-gate { font-size: 14px; padding: 14px 16px; }
-.scan-footnote, .key-hint, .key-camera-note { font-size: 12px; }
-.results-section { padding-top: 44px; }
-.results-heading h2 { font-size: 27px; }
-.results-actions .button { min-height: 44px; font-size: 13px; }
-.result-top { padding: 22px 24px 18px; }
-.score-wrap { width: 96px; height: 96px; flex-basis: 96px; }
-.score-main { font-size: 28px; }
-.result-copy h3 { font-size: 17px; }
-.result-copy p { font-size: 13px; }
-.result-tag { font-size: 12px; padding: 6px 10px; }
-.result-body { padding: 14px 20px 20px; }
-.result-body .result-stats .stat { padding: 8px 5px; }
-.result-body .result-stats .stat strong { font-size: 18px; }
-.result-body .result-stats .stat span { font-size: 12px; }
-.answer-cell { height: 48px; }
-.answer-q { font-size: 20px; }
-.answer-select { height: 38px; font-size: 16px; border-radius: 9px; }
-.edit-result, .remove-result { min-height: 43px; font-size: 14px; padding-inline: 17px; }
-.analysis-panel { padding: 22px 20px; }
-.analysis-head h2 { font-size: 22px; }
-.analysis-meta { font-size: 14px; }
-.analysis-table { font-size: 15px; }
-.analysis-table th { font-size: 13px; padding: 13px 8px; }
-.analysis-table td { padding: 11px 8px; }
-.exam-item { padding: 14px; }
-.exam-info strong { font-size: 16px; }
-.exam-info small { font-size: 12px; }
-.exam-btns button { min-height: 40px; padding-inline: 13px; font-size: 13px; }
-.create-exam-form input { min-height: 52px; font-size: 16px; }
-input, select, textarea { accent-color: var(--green); }
-button, input, select, label { -webkit-tap-highlight-color: transparent; }
-:where(button, input, select, summary, [role="button"], a):focus-visible { outline: 3px solid #82bda5; outline-offset: 3px; }
-
-@media (max-width: 600px) {
-  .shell { width: calc(100% - 26px); }
-  .topbar { min-height: 68px; }
-  .brand { font-size: 23px; }
-  .privacy-chip { font-size: 11px; padding: 8px 10px; }
-  .intro { padding: 27px 2px 16px; }
-  h1 { font-size: clamp(31px, 8vw, 39px); }
-  .intro > p { font-size: 15px; }
-  .panel { padding: 0; margin-top: 14px; border-radius: 18px; }
-  .acc-head { padding: 18px 15px; gap: 11px; }
-  .acc.is-open .acc-head { padding-bottom: 14px; }
-  .step-number { width: 38px; height: 38px; flex-basis: 38px; font-size: 16px; }
-  .heading-copy h2 { font-size: 17px; }
-  .acc-head .acc-sum, .acc-head .acc-desc { font-size: 12px; }
-  .key-progress { font-size: 12px; }
-  .key-progress strong { font-size: 20px; }
-  .acc-chev { width: 30px; height: 30px; flex-basis: 30px; }
-  .acc-pad { padding: 3px 13px 19px; }
-  .start-screen { padding: 23px 17px; margin-top: 10px; border-radius: 20px; }
-  .start-screen h2 { font-size: 23px; }
-  .start-screen p { font-size: 14px; }
-  .start-actions { gap: 9px; margin-top: 18px; }
-  .start-actions .button { min-height: 57px; font-size: 15px; }
-  .workspace-actions { margin: 4px 0 12px; }
-  .workspace-buttons { width: 100%; }
-  .workspace-buttons .button { flex: 1; min-height: 49px; padding-inline: 8px; font-size: 13px; }
-  .form-builder-controls { gap: 7px; }
-  .builder-field { font-size: 11px; }
-  .builder-field input, .builder-field select { min-height: 46px; height: 46px; font-size: 13px; }
-  .sheet-preview-wrap { padding: 7px; }
-  .builder-actions .button { min-height: 48px; font-size: 13px; }
-  .key-grid { column-count: 2; column-gap: 8px; }
-  .key-grid > .key-item { margin-bottom: 8px; }
-  .key-item { padding: 7px 6px; gap: 5px; border-radius: 11px; }
-  .question-number { width: 27px; height: 27px; flex-basis: 27px; font-size: 12px; }
-  .option-set { gap: 2px; }
-  .option-choice { height: 35px; max-width: none; min-width: 0; font-size: 14px; border-radius: 8px; }
-  .key-actions { gap: 8px; }
-  .key-actions .button { min-height: 47px; padding-inline: 5px; font-size: 12px; }
-  .exam-meta { gap: 9px; }
-  .exam-meta label { flex-basis: 100%; font-size: 12px; }
-  .exam-meta input { min-height: 46px; font-size: 15px; }
-  .scan-panel .scan-actions { gap: 8px; }
+@media screen {
+  body { font-size: 13px; }
+  .shell { width: min(100% - 32px, 980px); }
+  .topbar { height: 60px; }
+  .brand { font-size: 19px; gap: 8px; }
+  .privacy-chip { padding: 6px 10px; font-size: 10px; }
+  .intro { padding: 28px 2px 16px; }
+  h1 { margin: 8px 0 6px; font-size: clamp(28px, 4vw, 38px); line-height: 1.2; }
+  .intro > p { font-size: 13px; line-height: 1.7; }
+  .privacy-note { margin-top: 12px; padding: 9px 12px; font-size: 11px; }
+  .panel { margin-top: 12px; padding: 17px 18px; border-radius: 14px; box-shadow: 0 2px 9px #20372e08; }
+  .panel-heading { gap: 10px; margin-bottom: 13px; }
+  .heading-copy h2, .results-heading h2 { font-size: 16px; }
+  .heading-copy p, .acc-head .acc-sum, .acc-head .acc-desc { font-size: 11px; }
+  .step-number { width: 29px; height: 29px; flex-basis: 29px; border-radius: 9px; font-size: 13px; }
+  .key-progress { font-size: 11px; }
+  .key-progress strong { font-size: 16px; }
+  .key-grid { column-gap: 7px; }
+  .key-grid > .key-item { margin-bottom: 6px; }
+  .key-item { gap: 6px; padding: 5px 7px; border-radius: 9px; }
+  .question-number { width: 22px; height: 22px; flex-basis: 22px; border-radius: 6px; font-size: 10px; }
+  .option-choice { height: 25px; max-width: 29px; border-radius: 7px; font-size: 11px; }
+  .key-footer { gap: 6px; margin-top: 10px; }
+  .key-actions { gap: 6px; }
+  .key-actions .button { min-height: 36px; font-size: 11px; }
+  .key-hint, .text-button { font-size: 10px; }
+  .button { min-height: 38px; padding: 0 12px; gap: 6px; border-radius: 9px; font-size: 12px; font-weight: 650; }
+  .button-icon { font-size: 14px; }
+  .scan-panel { padding-bottom: 16px; }
+  .key-gate { padding: 9px 11px; font-size: 11px; }
+  .scan-panel .scan-actions { gap: 7px; }
   .scan-panel .scan-actions .button,
   .scan-panel .scan-actions .button-primary,
-  .scan-panel .scan-actions .button-secondary { min-height: 48px; height: auto; padding: 8px 6px; font-size: 12px; line-height: 1.4; }
-  .scan-panel .scan-actions .button-primary { min-height: 53px; font-size: 13px; }
-  .camera-orientation { gap: 6px; font-size: 11px; }
-  .camera-setting { grid-template-rows: minmax(31px, auto) 44px; }
-  .camera-orientation select { min-height: 44px; padding-inline: 4px; font-size: 12px; }
-  .bw-toggle { min-height: 43px; font-size: 12px; }
-  .results-section { padding-top: 32px; }
-  .results-heading { align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-  .results-heading h2 { font-size: 23px; }
-  .results-actions { gap: 7px; }
-  .results-actions .button { min-height: 42px; padding-inline: 9px; font-size: 12px; }
-  .result-top { padding: 16px 13px 13px; gap: 11px; }
-  .score-wrap { width: 76px; height: 76px; flex-basis: 76px; }
-  .score-main { font-size: 23px; }
-  .result-copy h3 { font-size: 15px; }
-  .result-copy p { font-size: 11px; }
-  .result-body { padding: 10px; }
-  .result-body .result-stats { gap: 7px; }
-  .result-body .result-stats .stat strong { font-size: 16px; }
-  .result-body .result-stats .stat span { font-size: 10px; }
-  .answer-cell { height: 43px; }
-  .answer-q { font-size: 17px; }
-  .answer-select { height: 34px; font-size: 14px; }
-  .howto { padding: 14px; }
-  .howto h2 { font-size: 13px; }
-  .howto p { font-size: 12px; }
-  .footer { font-size: 11px; flex-wrap: wrap; }
+  .scan-panel .scan-actions .button-secondary { height: 38px; min-height: 38px; font-size: 11px; }
+  .scan-footnote { margin-top: 8px; font-size: 10px; }
+  .camera-orientation { gap: 7px; font-size: 10px; }
+  .camera-setting { grid-template-rows: minmax(24px,auto) 34px; }
+  .camera-orientation select { min-height: 34px; font-size: 11px; }
+  .bw-toggle { margin-bottom: 8px; padding: 6px 9px; font-size: 11px; }
+  .results-section { padding-top: 24px; }
+  .results-heading { margin-bottom: 10px; }
+  .results-heading h2 { font-size: 18px; }
+  .results-actions { gap: 6px; }
+  .results-actions .button { min-height: 32px; padding-inline: 9px; font-size: 10px; }
+  .results-list { gap: 10px; }
+  .result-card { border-radius: 13px; box-shadow: 0 2px 8px #20372e08; }
+  .result-top { gap: 11px; padding: 12px 14px 9px; }
+  .score-wrap { width: 64px; height: 64px; flex-basis: 64px; }
+  .score-wrap::before { inset: 5px; }
+  .score-main { font-size: 19px; }
+  .score-denom { font-size: 9px; }
+  .result-copy h3 { margin-bottom: 3px; font-size: 13px; }
+  .result-copy p { font-size: 10px; line-height: 1.55; }
+  .result-tag { margin-top: 5px; padding: 3px 7px; border-radius: 6px; font-size: 9px; }
+  .result-heading { gap: 6px; }
+  .result-stats { border-color: var(--line); }
+  .stat { padding: 7px 3px; }
+  .stat strong { font-size: 14px; }
+  .stat span { margin-top: 2px; font-size: 9px; }
+  /* محتوى البطاقة: قصاصة الاسم ثم معاينة مصغرة وإحصاءات مرتبة */
+  .result-body {
+    display: grid;
+    grid-template-columns: 92px minmax(0,1fr);
+    grid-template-areas: "name name" "preview stats" "answers answers";
+    gap: 8px 10px;
+    padding: 9px 12px 11px;
+    align-items: start;
+  }
+  .result-body .result-name-strip {
+    grid-area: name;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 73 / 10;
+    margin: 0;
+    object-fit: contain;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .result-preview {
+    grid-area: preview;
+    width: 92px;
+    max-height: 150px;
+    height: auto;
+    object-fit: contain !important;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fafbfa;
+  }
+  .result-body .result-stats {
+    grid-area: stats;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-rows: repeat(2,minmax(48px,auto));
+    gap: 5px;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    align-self: stretch;
+    border: 0;
+    overflow: visible;
+  }
+  .result-body .result-stats .stat {
+    min-height: 48px;
+    padding: 5px 3px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fbfcfb;
+  }
+  .result-body .result-stats .stat strong { font-size: 14px; }
+  .result-body .result-stats .stat span { font-size: 9px; }
+  .result-body .answer-review,
+  .result-body .review-note { grid-area: answers; min-width: 0; }
+  .answer-review { border-color: #e0e6e1; border-radius: 8px; }
+  .answer-column + .answer-column { border-right: 1px solid #dfe5e0; }
+  .answer-cell { height: 31px; gap: 4px; padding: 2px 3px; }
+  .answer-q { flex-basis: 22px; font-size: 13px; font-weight: 700; }
+  .answer-select { flex: 0 1 43px; width: 43px; height: 25px; padding: 0 2px; border-radius: 5px; font-size: 11px; font-weight: 650; }
+  .answer-review[data-columns="3"] .answer-cell,
+  .answer-review[data-columns="4"] .answer-cell { gap: 2px; padding-inline: 1px; }
+  .answer-review[data-columns="3"] .answer-q,
+  .answer-review[data-columns="4"] .answer-q { flex-basis: 19px; font-size: 12px; }
+  .answer-review[data-columns="3"] .answer-select,
+  .answer-review[data-columns="4"] .answer-select { flex-basis: 37px; width: 37px; height: 24px; font-size: 10px; }
+  .answer-review.is-compact .answer-cell { height: 29px; gap: 4px; padding-block: 2px; }
+  .answer-review.is-compact .answer-q { flex-basis: 20px; font-size: 12px; }
+  .answer-review.is-compact .answer-select { flex: 0 1 42px; width: 42px; height: 24px; font-size: 11px; }
+  .review-note { padding: 7px 9px; font-size: 10px; }
+  .result-controls { gap: 6px; margin-top: 7px; }
+  .edit-result, .remove-result { min-height: 31px; margin-top: 0; padding: 0 11px; border-radius: 7px; font-size: 10px; }
+  .result-actions { padding: 0 12px 10px; }
+  .edit-panel { gap: 8px; padding: 0 9px 11px; }
+  .edit-sheet { max-width: 460px; }
+  .live-card { width: min(100%,420px); border-radius: 14px; padding: 13px; }
+  .live-score { font-size: 36px; }
+  .live-img { max-height: 40vh; margin: 9px 0; }
+  .live-actions { gap: 6px; margin-top: 9px; }
+  .live-actions button { min-height: 36px; padding: 5px 8px; font-size: 11px; }
+  .live-issue { padding: 6px 8px; }
+  .live-issue select { min-height: 30px; font-size: 12px; }
+  .analysis-panel { padding: 14px; }
+  .analysis-head h2 { font-size: 16px; }
+  .analysis-table { font-size: 12px; }
+  .analysis-table th { padding: 8px 5px; font-size: 11px; }
+  .analysis-table td { padding: 7px 5px; }
+  .workspace-actions { gap: 8px; margin-bottom: 9px; }
+  .workspace-buttons { gap: 6px; }
+  .workspace-buttons .button { min-height: 35px; padding-inline: 10px; font-size: 11px; }
+  .start-screen { margin: 7px 0 14px; padding: 22px; border-radius: 16px; }
+  .start-screen h2 { font-size: 22px; }
+  .start-screen p { font-size: 12px; }
+  .start-actions { gap: 8px; margin-top: 15px; }
+  .start-actions .button { min-height: 42px; border-radius: 9px; font-size: 12px; }
+  .exam-item { gap: 8px; padding: 8px 10px; }
+  .exam-info strong { font-size: 12px; }
+  .exam-info small, .exam-btns button { font-size: 10px; }
+  .exam-btns button { min-height: 29px; padding-inline: 8px; }
+  .create-exam-form input { min-height: 39px; font-size: 12px; }
+  .acc-head { gap: 10px; padding: 13px 16px; }
+  .acc.is-open .acc-head { padding-bottom: 10px; }
+  .acc-chev { width: 25px; height: 25px; flex-basis: 25px; }
+  .acc-pad { padding: 2px 16px 17px; }
+  .adv { margin-top: 10px; border-radius: 10px; }
+  .adv > summary { padding: 10px 12px; font-size: 12px; }
+  .adv > summary small { font-size: 10px; }
+  .adv-body { padding: 3px 12px 11px; }
+  .builder-field { gap: 4px; font-size: 10px; }
+  .builder-field input, .builder-field select { height: 36px; min-height: 36px; font-size: 12px; }
+  .builder-note, .builder-hint { font-size: 10px; }
+  .builder-actions .button { min-height: 35px; padding-inline: 9px; font-size: 10px; }
+  .footer { padding: 15px 0 calc(15px + env(safe-area-inset-bottom)); font-size: 9px; }
 }
-@media (max-width: 360px) {
-  .shell { width: calc(100% - 20px); }
-  .key-grid { column-gap: 6px; }
-  .key-item { gap: 3px; padding-inline: 4px; }
-  .question-number { width: 24px; flex-basis: 24px; }
-  .option-choice { font-size: 13px; }
-  .acc-head { padding-inline: 11px; }
+@media screen and (max-width: 520px) {
+  .shell { width: calc(100% - 24px); }
+  .topbar { height: 56px; }
+  .brand { font-size: 17px; }
+  .privacy-chip { gap: 6px; padding: 5px 8px; font-size: 9px; }
+  .intro { padding: 22px 1px 12px; }
+  h1 { font-size: 29px; }
+  .intro > p { font-size: 12px; }
+  .panel { padding: 14px 12px; margin-top: 9px; border-radius: 12px; }
+  .acc-head { padding: 12px 11px; }
+  .acc-pad { padding: 1px 11px 14px; }
+  .key-grid { column-count: 2; column-gap: 6px; }
+  .key-grid > .key-item { margin-bottom: 5px; }
+  .key-item { padding: 4px 5px; gap: 4px; }
+  .question-number { width: 20px; height: 20px; flex-basis: 20px; font-size: 9px; }
+  .option-choice { height: 24px; font-size: 10px; }
+  .scan-panel .scan-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .scan-panel .scan-actions .button { padding-inline: 5px; font-size: 10px; }
+  .result-top { padding: 10px 11px 8px; gap: 9px; }
+  .score-wrap { width: 57px; height: 57px; flex-basis: 57px; }
+  .score-main { font-size: 17px; }
+  .result-copy h3 { font-size: 12px; }
+  .result-copy p { font-size: 9px; }
+  .result-body { grid-template-columns: 76px minmax(0,1fr); gap: 7px; padding: 8px 9px 9px; }
+  .result-preview { width: 76px; max-height: 125px; }
+  .result-body .result-stats { grid-template-rows: repeat(2,minmax(42px,auto)); gap: 4px; }
+  .result-body .result-stats .stat { min-height: 42px; padding: 3px 2px; }
+  .result-body .result-stats .stat strong { font-size: 12px; }
+  .result-body .result-stats .stat span { font-size: 8px; }
+  .answer-cell { height: 29px; gap: 2px; padding: 1px; }
+  .answer-q { flex-basis: 19px; font-size: 12px; }
+  .answer-select { flex-basis: 38px; width: 38px; height: 23px; font-size: 10px; }
+  .answer-review[data-columns="3"] .answer-q,
+  .answer-review[data-columns="4"] .answer-q { flex-basis: 17px; font-size: 11px; }
+  .answer-review[data-columns="3"] .answer-select,
+  .answer-review[data-columns="4"] .answer-select { flex-basis: 33px; width: 33px; height: 22px; font-size: 9px; }
+  .result-actions { padding-inline: 9px; }
+  .results-heading { align-items: center; gap: 8px; }
+  .results-heading h2 { font-size: 16px; }
+  .results-actions { gap: 4px; }
+  .results-actions .button { min-height: 29px; padding-inline: 7px; font-size: 9px; }
+  .form-builder-controls { gap: 6px; }
+  .builder-footer { gap: 8px; }
+  .builder-actions { gap: 5px; }
+  .start-screen { padding: 17px 14px; }
+  .start-screen h2 { font-size: 19px; }
+  .start-actions { grid-template-columns: 1fr; gap: 6px; }
+  .workspace-buttons .button { min-height: 32px; padding-inline: 8px; font-size: 10px; }
+  .exam-btns { gap: 4px; }
+  .exam-btns button { padding-inline: 6px; }
 }
 
 </style>
