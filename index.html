@@ -368,6 +368,7 @@ h1 em { color: var(--green); font-style: normal; }
 .exam-btns button { min-height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; cursor: pointer; color: var(--ink); }
 .exam-btns button.primary { background: var(--green); color: #fff; border-color: var(--green); }
 .exam-btns button.danger { color: #b3261e; }
+.exam-btns button.danger:active, .exam-btns button.danger.is-touched { color: #fff; background: #c62828; border-color: #c62828; box-shadow: 0 2px 8px #c6282833; }
 .exams-foot { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .create-exam-copy { margin: 8px 0 2px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .create-exam-form { display: grid; gap: 10px; margin-top: 16px; }
@@ -471,7 +472,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accFormBody">
           <div class="step-number">١</div>
           <div class="heading-copy">
-            <h2 id="form-builder-title">طباعة كروت الإجابة و اختيار النموذج</h2>
+            <h2 id="form-builder-title">اختيار أو طباعة نموذج</h2>
             <p class="acc-desc">اختر عدد الأسئلة والأعمدة والخيارات، ثم نزّل الورقة للطباعة.</p>
             <p class="acc-sum" id="sumForm">اختر التخطيط ونزّل الورقة للطباعة</p>
           </div>
@@ -3656,7 +3657,7 @@ async function renderExamsList() {
     const sm = document.createElement('small'); sm.textContent = `${arabicNumber.format(rec.papers)} ورقة · ${fmtDate(rec.savedAt)}`;
     info.append(st, sm);
     const btns = document.createElement('div'); btns.className = 'exam-btns';
-    const mk = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', fn); return b; };
+    const mk = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; if (cls === 'danger') b.addEventListener('click', () => b.classList.add('is-touched')); b.addEventListener('click', fn); return b; };
     btns.append(
       mk('فتح', 'primary', async () => {
         try {
