@@ -405,6 +405,16 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .scan-actions .button-primary { min-height: 54px; font-size: 14px; }
 .scan-panel .camera-stage { margin-top: 14px; }
 .scan-panel .scan-message { margin-top: 12px; }
+/* عناصر المسح: الإعدادات أعلى المعاينة، والأزرار أسفلها بحجم ثابت */
+.scan-panel .scan-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.scan-panel .scan-actions .button,
+.scan-panel .scan-actions .button-primary,
+.scan-panel .scan-actions .button-secondary { width: 100%; min-width: 0; height: 42px; min-height: 42px; padding: 0 9px; font-size: 12px; transform: none; }
+.scan-panel .scan-actions .button:not(:disabled):hover { transform: none; }
+.scan-panel .camera-stage { margin: 0 auto; }
+.scan-panel .camera-stage[hidden] { display: none; }
+.key-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.key-actions .button { min-width: 0; }
 </style>
 </head>
 <body>
@@ -432,7 +442,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accFormBody">
           <div class="step-number">١</div>
           <div class="heading-copy">
-            <h2 id="form-builder-title">إنشاء نموذج إجابة</h2>
+            <h2 id="form-builder-title">طباعة كروت الإجابة</h2>
             <p class="acc-desc">اختر عدد الأسئلة والأعمدة والخيارات، ثم نزّل الورقة للطباعة.</p>
             <p class="acc-sum" id="sumForm">اختر التخطيط ونزّل الورقة للطباعة</p>
           </div>
@@ -451,9 +461,6 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <p id="builderHint" class="builder-hint">إعداداتك الحالية تطابق مفتاح الإجابة أدناه.</p>
           <div class="builder-actions">
             <button id="downloadForm" class="button button-primary" type="button"><span class="button-icon" aria-hidden="true">↓</span> تنزيل الورقة PNG</button>
-            <button id="exportTemplate" class="button button-secondary" type="button"><span class="button-icon" aria-hidden="true">⇩</span> ملف التصحيح</button>
-            <label class="button button-secondary" for="templateInput"><span class="button-icon" aria-hidden="true">↑</span> استيراد ملف</label>
-            <input id="templateInput" type="file" accept=".sahih,application/json" hidden />
           </div>
         </div>
         </div></div></div>
@@ -481,6 +488,9 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <div class="key-actions">
             <button id="keyCameraButton" class="button button-secondary" type="button">تصوير مفتاح الإجابة</button>
             <button id="clearKey" class="button button-secondary" type="button">مسح المفتاح</button>
+            <button id="exportTemplate" class="button button-secondary" type="button"><span class="button-icon" aria-hidden="true">⇩</span> ملف التصحيح</button>
+            <label class="button button-secondary" for="templateInput"><span class="button-icon" aria-hidden="true">↑</span> استيراد ملف</label>
+            <input id="templateInput" type="file" accept=".sahih,application/json" hidden />
           </div>
         </div>
         </div></div></div>
@@ -501,24 +511,6 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <span class="gate-icon" aria-hidden="true">↟</span>
           <span>أدخل نموذج الإجابة أولًا لبدء التصحيح.</span>
         </div>
-        <div class="scan-actions">
-          <button id="cameraButton" class="button button-primary" type="button" disabled>
-            <span class="button-icon" aria-hidden="true">▣</span> افتح الكاميرا
-          </button>
-          <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
-            <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
-            <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
-          </label>
-        </div>
-        <div id="cameraStage" class="camera-stage" hidden>
-          <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
-          <canvas id="cameraFeed" aria-hidden="true"></canvas>
-          <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
-          <div id="cameraBadge" class="camera-badge"><span class="live-dot"></span><span id="cameraStatus">ابحث عن العلامات السوداء…</span></div>
-          <button id="captureNow" class="capture-button" type="button" aria-label="التقاط الصورة الآن"><span></span></button>
-        </div>
-
-        <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         <details class="adv">
           <summary><span>إعدادات متقدمة<small>الدقة، الحساسية، أبيض وأسود، الباركود</small></span></summary>
           <div class="adv-body">
@@ -558,6 +550,23 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <label class="bw-toggle" style="margin-top:0"><input id="skipBarcode" type="checkbox" /> <span>التصحيح بدون التحقق من الباركود</span></label>
           </div>
         </details>
+        <div id="cameraStage" class="camera-stage" hidden>
+          <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
+          <canvas id="cameraFeed" aria-hidden="true"></canvas>
+          <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
+          <div id="cameraBadge" class="camera-badge"><span class="live-dot"></span><span id="cameraStatus">ابحث عن العلامات السوداء…</span></div>
+          <button id="captureNow" class="capture-button" type="button" aria-label="التقاط الصورة الآن"><span></span></button>
+        </div>
+        <div class="scan-actions">
+          <button id="cameraButton" class="button button-primary" type="button" disabled>
+            <span class="button-icon" aria-hidden="true">▣</span> افتح الكاميرا
+          </button>
+          <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
+            <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
+            <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
+          </label>
+        </div>
+        <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         </div></div></div>
       </section>
 
@@ -2711,12 +2720,7 @@ async function processSource(source, live = false) {
     }));
     results.unshift({ id: nextResultId++, answers, preview: result.preview, imageWidth: result.imageWidth, imageHeight: result.imageHeight, answerKey: scanAnswerKey, format: scanFormat, questions: result.questions, scanScale: result.scanScale });
     renderResults();
-    const message = result.layoutType === 'configured'
-      ? 'تمت قراءة الورقة حسب إعداد النموذج الحالي. راجع أي إجابة مميّزة قبل اعتماد الدرجة.'
-      : result.gridCalibrated
-        ? 'تم ضبط مراكز الفقاعات وفق قالب الورقة الحالي. راجع أي إجابة مميّزة قبل اعتماد الدرجة.'
-        : 'قُوّمت الورقة، واستخدمنا مواضع القالب الأساسية. راجع أي إجابة مميّزة قبل اعتماد الدرجة.';
-    showMessage(message, result.gridCalibrated ? 'success' : 'info');
+    showMessage('اكتملت القراءة.', 'success');
     if (live && activeStream) showLiveResult(results[0]);
     else resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
