@@ -411,8 +411,11 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .scan-actions .button-primary,
 .scan-panel .scan-actions .button-secondary { width: 100%; min-width: 0; height: 42px; min-height: 42px; padding: 0 9px; font-size: 12px; transform: none; }
 .scan-panel .scan-actions .button:not(:disabled):hover { transform: none; }
-.scan-panel .camera-stage { margin: 0 auto; }
+.scan-panel .adv { margin-top: 5px; }
+.scan-panel .camera-stage { margin: 14px auto 0; }
 .scan-panel .camera-stage[hidden] { display: none; }
+.scan-save-row { margin-top: 8px; }
+.scan-save-row .button { width: 100%; height: 42px; min-height: 42px; padding: 0 12px; font-size: 12px; }
 .key-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .key-actions .button { min-width: 0; }
 </style>
@@ -442,7 +445,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <div class="panel-heading acc-head" role="button" tabindex="0" aria-expanded="false" aria-controls="accFormBody">
           <div class="step-number">١</div>
           <div class="heading-copy">
-            <h2 id="form-builder-title">طباعة كروت الإجابة</h2>
+            <h2 id="form-builder-title">إعداد النموذج وطباعة كروت الإجابة</h2>
             <p class="acc-desc">اختر عدد الأسئلة والأعمدة والخيارات، ثم نزّل الورقة للطباعة.</p>
             <p class="acc-sum" id="sumForm">اختر التخطيط ونزّل الورقة للطباعة</p>
           </div>
@@ -565,6 +568,9 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
             <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
             <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
           </label>
+        </div>
+        <div class="scan-save-row">
+          <button id="saveSessionButton" class="button button-secondary" type="button">حفظ الجلسة</button>
         </div>
         <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         </div></div></div>
@@ -1730,6 +1736,7 @@ const keyHintEl = document.getElementById('keyHint');
 const keyCameraButton = document.getElementById('keyCameraButton');
 const keyGateEl = document.getElementById('keyGate');
 const cameraButton = document.getElementById('cameraButton');
+const saveSessionButton = document.getElementById('saveSessionButton');
 const fileButton = document.getElementById('fileButton');
 const imageInput = document.getElementById('imageInput');
 const cameraStage = document.getElementById('cameraStage');
@@ -2411,6 +2418,7 @@ function setBusy(value) {
   optionCountInput.disabled = value;
   downloadFormButton.disabled = value;
   cameraButton.disabled = value || answerKey.some(answer => answer === null);
+  saveSessionButton.disabled = value;
   imageInput.disabled = value || answerKey.some(answer => answer === null);
   fileButton.classList.toggle('is-disabled', value || answerKey.some(answer => answer === null));
 }
@@ -3339,6 +3347,16 @@ async function saveCurrentExam(name) {
   }
 }
 
+async function saveCurrentSession() {
+  const typedName = examTitleEl.value.trim();
+  const name = typedName || `جلسة التصحيح ${new Date().toLocaleString('ar-SA')}`;
+  if (await saveCurrentExam(name)) {
+    examSaveName.value = name;
+    await renderExamsList();
+    showToast(`تم حفظ الجلسة في «اختباراتي» باسم «${name}».`);
+  }
+}
+
 async function restoreExam(data) {
   if (data?.type !== 'sahih-exam' || data.version !== 1 || !data.format || !Array.isArray(data.answerKey) || !Array.isArray(data.results)) {
     throw new Error('ملف الاختبار غير صالح.');
@@ -3446,6 +3464,7 @@ document.getElementById('examSaveBtn').addEventListener('click', async () => {
     renderExamsList();
   }
 });
+saveSessionButton.addEventListener('click', saveCurrentSession);
 document.getElementById('examImportBtn').addEventListener('click', () => document.getElementById('examImportInput').click());
 document.getElementById('examImportInput').addEventListener('change', async event => {
   const file = event.target.files?.[0];
