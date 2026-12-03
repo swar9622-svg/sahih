@@ -347,6 +347,7 @@ h1 em { color: var(--green); font-style: normal; }
 .exams-button { min-height: 36px; padding-inline: 14px; font-size: 12px; font-weight: 700; }
 .exams-save { display: flex; gap: 8px; margin: 12px 0 4px; }
 .exams-save input { flex: 1; min-width: 0; }
+.exams-save-note { margin: 5px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.7; }
 .exams-status { min-height: 18px; margin: 4px 0 8px; font-size: 12px; color: var(--green-dark); font-weight: 700; }
 .exams-list { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
 .exams-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 13px; }
@@ -570,7 +571,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           </label>
         </div>
         <div class="scan-save-row">
-          <button id="saveSessionButton" class="button button-secondary" type="button">حفظ الجلسة</button>
+          <button id="saveSessionButton" class="button button-secondary" type="button">حفظ الاختبار</button>
         </div>
         <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         </div></div></div>
@@ -616,9 +617,10 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
             <button id="examsClose" class="text-button" type="button">إغلاق</button>
           </div>
           <div class="exams-save">
-            <input id="examSaveName" type="text" maxlength="80" placeholder="اسم الاختبار" />
-            <button id="examSaveBtn" class="button button-primary" type="button">حفظ</button>
+            <input id="examSaveName" type="text" maxlength="80" placeholder="اسم الاختبار (مطلوب)" aria-label="اسم الاختبار للحفظ" />
+            <button id="examSaveBtn" class="button button-primary" type="button">حفظ بهذا الاسم</button>
           </div>
+          <p class="exams-save-note">اكتب اسمًا واضحًا. الحفظ بالاسم نفسه يحدّث الاختبار، ولا تُنشأ أسماء تلقائية بالتاريخ. إذا كان اختبار محفوظ مفتوحًا، فتغيير الاسم يعيد تسميته.</p>
           <div id="examsStatus" class="exams-status"></div>
           <div id="examsList" class="exams-list"></div>
           <div class="exams-foot">
@@ -3331,30 +3333,39 @@ function newExamId() { return 'e' + Date.now().toString(36) + Math.random().toSt
 
 async function saveCurrentExam(name) {
   name = String(name || '').trim();
-  if (!name) { showToast('اكتب اسمًا للاختبار أولًا.'); return false; }
+  if (!name) {
+    examsStatus.textContent = 'اكتب اسمًا للاختبار أولًا؛ لن يُحفظ باسم تلقائي.';
+    examSaveName.focus();
+    return false;
+  }
   try {
     navigator.storage?.persist?.();
     const all = await dbAll();
-    const same = all.find(r => r.name === name);
-    const id = same ? same.id : (currentExamId && all.find(r => r.id === currentExamId && r.name === name) ? currentExamId : newExamId());
+    const normalizeName = value => String(value || '').normalize('NFKC').trim().toLocaleLowerCase();
+    const current = currentExamId ? all.find(r => r.id === currentExamId) : null;
+    const sameName = all.find(r => normalizeName(r.name) === normalizeName(name));
+    if (current && sameName && sameName.id !== current.id) {
+      examsStatus.textContent = 'هذا الاسم مستخدم لاختبار آخر. افتح ذلك الاختبار أو اختر اسمًا مختلفًا.';
+      return false;
+    }
+    const existing = current || sameName;
+    const id = existing ? existing.id : newExamId();
     const data = examSnapshot(name);
     await dbPut({ id, name, savedAt: data.savedAt, papers: results.length, data });
     currentExamId = id;
-    return true;
+    return { name, updated: Boolean(existing) };
   } catch (error) {
     showToast('تعذر الحفظ على هذا الجهاز.');
     return false;
   }
 }
 
-async function saveCurrentSession() {
-  const typedName = examTitleEl.value.trim();
-  const name = typedName || `جلسة التصحيح ${new Date().toLocaleString('ar-SA')}`;
-  if (await saveCurrentExam(name)) {
-    examSaveName.value = name;
-    await renderExamsList();
-    showToast(`تم حفظ الجلسة في «اختباراتي» باسم «${name}».`);
-  }
+async function openSessionSaveDialog() {
+  if (!currentExamId) examSaveName.value = examTitleEl.value.trim();
+  await openExams();
+  examsStatus.textContent = 'راجع الاسم أو اكتب اسمًا واضحًا، ثم اضغط «حفظ بهذا الاسم». الجلسات غير المسماة لا تُحفظ.';
+  examSaveName.focus();
+  if (examSaveName.value) examSaveName.select();
 }
 
 async function restoreExam(data) {
@@ -3459,12 +3470,16 @@ document.getElementById('examsButton').addEventListener('click', openExams);
 document.getElementById('examsClose').addEventListener('click', closeExams);
 examsOverlay.addEventListener('click', e => { if (e.target === examsOverlay) closeExams(); });
 document.getElementById('examSaveBtn').addEventListener('click', async () => {
-  if (await saveCurrentExam(examSaveName.value)) {
-    examsStatus.textContent = 'تم الحفظ.';
-    renderExamsList();
+  const saved = await saveCurrentExam(examSaveName.value);
+  if (saved) {
+    examSaveName.value = saved.name;
+    examsStatus.textContent = saved.updated
+      ? `تم تحديث «${saved.name}»؛ لم تُنشأ نسخة جديدة.`
+      : `تم حفظ «${saved.name}» كاختبار جديد.`;
+    await renderExamsList();
   }
 });
-saveSessionButton.addEventListener('click', saveCurrentSession);
+saveSessionButton.addEventListener('click', openSessionSaveDialog);
 document.getElementById('examImportBtn').addEventListener('click', () => document.getElementById('examImportInput').click());
 document.getElementById('examImportInput').addEventListener('change', async event => {
   const file = event.target.files?.[0];
@@ -3476,7 +3491,7 @@ document.getElementById('examImportInput').addEventListener('change', async even
     const name = String(data.name || file.name.replace(/\.sahih\.json$|\.json$/i, '') || 'اختبار مستورد');
     examSaveName.value = name;
     currentExamId = null;
-    await saveCurrentExam(name);
+    if (!(await saveCurrentExam(name))) throw new Error('تعذر حفظ الاختبار المستورد.');
     examsStatus.textContent = 'تم الاستيراد والحفظ على الجهاز.';
     renderExamsList();
     showToast(`تم استيراد «${name}».`);
