@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#117463" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -34,7 +34,7 @@
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
-html, body { max-width: 100%; overflow-x: hidden; }
+html, body { max-width: 100%; overflow-x: hidden; touch-action: pan-x pan-y; }
 body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
 button, input { font: inherit; }
 button { color: inherit; }
@@ -69,10 +69,10 @@ h1 em { color: var(--green); font-style: normal; }
 .key-grid > .key-item { break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 9px; }
 .key-item { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 12px; transition: border-color .18s, background .18s; }
 .key-item.is-set { background: #f7fbf8; border-color: #d2e7dc; }
-.key-item.is-set .question-number { color: #fff; background: #b24f49; }
+.key-item.is-set .question-number { color: #fff; background: #b9554f; }
 .question-number { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; color: #76827c; background: var(--surface-soft); border-radius: 8px; font-size: 11px; font-weight: 750; }
-.option-set { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 3px; flex: 1; }
-.option-choice { flex: 1 1 27px; width: 27px; max-width: 27px; min-width: 0; height: auto; aspect-ratio: 1; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: #6c7771; cursor: pointer; font-size: 12px; font-weight: 700; transition: .16s ease; -webkit-tap-highlight-color: transparent; }
+.option-set { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 3px; flex: 1; flex-wrap: wrap; }
+.option-choice { flex: 0 0 30px; width: 30px; max-width: 30px; min-width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: #6c7771; cursor: pointer; font-size: 12px; font-weight: 700; transition: .16s ease; -webkit-tap-highlight-color: transparent; }
 .option-choice:hover { background: var(--surface-soft); }
 .option-choice[aria-checked="true"] { color: #fff; background: var(--green); border-color: var(--green); border-radius: 50%; box-shadow: 0 2px 6px #11746335; }
 .key-footer { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
@@ -204,6 +204,7 @@ h1 em { color: var(--green); font-style: normal; }
   .result-body { grid-template-columns: 145px minmax(0,1fr); }
   .result-preview { width: 145px; height: auto; aspect-ratio: auto; }
 }
+@media (min-width: 481px) and (max-width: 759px) { .key-grid { column-count: 2; } }
 @media (max-width: 480px) {
   .shell { width: min(100% - 28px, 1050px); }
   .topbar { height: 63px; }
@@ -218,7 +219,7 @@ h1 em { color: var(--green); font-style: normal; }
   .key-grid > .key-item { margin-bottom: 7px; }
   .key-item { padding: 6px; gap: 5px; }
   .question-number { width: 23px; height: 23px; flex-basis: 23px; }
-  .option-choice { font-size: 11px; }
+  .option-choice { flex-basis: 27px; width: 27px; max-width: 27px; min-width: 27px; height: 27px; font-size: 11px; }
   .scan-actions { gap: 8px; }
   .button { padding-inline: 9px; font-size: 12px; }
   .result-top { padding: 16px 15px 13px; gap: 12px; }
@@ -525,9 +526,6 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <div class="key-actions">
             <button id="keyCameraButton" class="button button-secondary" type="button">تصوير مفتاح الإجابة</button>
             <button id="clearKey" class="button button-secondary" type="button">مسح المفتاح</button>
-            <button id="exportTemplate" class="button button-secondary" type="button"><span class="button-icon" aria-hidden="true">⇩</span> ملف التصحيح</button>
-            <label class="button button-secondary" for="templateInput"><span class="button-icon" aria-hidden="true">↑</span> استيراد ملف</label>
-            <input id="templateInput" type="file" accept=".sahih,application/json" hidden />
           </div>
           <div id="keyCameraHost" class="key-camera-host"></div>
         </div>
@@ -1812,8 +1810,6 @@ const optionCountInput = document.getElementById('optionCount');
 const formPreview = document.getElementById('formPreview');
 const builderHint = document.getElementById('builderHint');
 const downloadFormButton = document.getElementById('downloadForm');
-const exportTemplateButton = document.getElementById('exportTemplate');
-const templateInput = document.getElementById('templateInput');
 const printResultsButton = document.getElementById('printResults');
 
 function scoreOf(grade) {
@@ -3113,8 +3109,6 @@ captureAccuracy.addEventListener('change', () => {
 });
 [sensitivityEl, document.getElementById('bwProcessing'), document.getElementById('whitePaper'), document.getElementById('autoPickDarkest'), document.getElementById('autoPickMax'), document.getElementById('skipBarcode')].forEach(control => control.addEventListener('change', scheduleAutoSave));
 downloadFormButton.addEventListener('click', downloadAnswerSheet);
-exportTemplateButton.addEventListener('click', exportTemplateFile);
-templateInput.addEventListener('change', importTemplateFile);
 keyCameraButton.addEventListener('click', () => {
   if (!currentExamId) { requestNewTestStart(); return; }
   if (activeStream && cameraMode === 'key') {
