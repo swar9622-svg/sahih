@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#117463" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -2521,60 +2521,6 @@ async function createResultsPdf() {
   return new Blob(chunks, { type: 'application/pdf' });
 }
 
-let pdfExportedOnce = false;
-const VIEWPORT_CONTENT = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
-const baseInnerWidth = {};
-const orientKey = () => (window.innerWidth > window.innerHeight ? 'l' : 'p');
-baseInnerWidth[orientKey()] = window.innerWidth;
-window.addEventListener('orientationchange', () => window.setTimeout(() => { if (!pdfExportedOnce || !(orientKey() in baseInnerWidth)) baseInnerWidth[orientKey()] = window.innerWidth; }, 400));
-let viewportRestoring = false;
-function restoreViewportAfterPdf() {
-  if (viewportRestoring) return;
-  viewportRestoring = true;
-  const head = document.head;
-  const y = window.scrollY;
-  const old = document.querySelector('meta[name="viewport"]');
-  const steps = [
-    'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no',
-    'width=' + (window.screen.width + 1) + ', initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no',
-  ];
-  const setMeta = content => {
-    document.querySelectorAll('meta[name="viewport"]').forEach(m => m.remove());
-    const m = document.createElement('meta');
-    m.name = 'viewport'; m.content = content;
-    head.append(m);
-  };
-  if (old) old.remove();
-  setMeta(steps[1]);
-  window.setTimeout(() => setMeta(steps[0]), 100);
-  window.setTimeout(() => {
-    setMeta(VIEWPORT_CONTENT);
-    window.dispatchEvent(new Event('resize'));
-    window.scrollTo(0, y);
-    viewportRestoring = false;
-  }, 250);
-}
-function viewportLooksWrong() {
-  const vv = window.visualViewport;
-  if (vv && Math.abs(vv.scale - 1) > 0.005) return true;
-  const base = baseInnerWidth[orientKey()];
-  return !!base && Math.abs(window.innerWidth - base) > 1;
-}
-function armPdfViewportGuard() {
-  pdfExportedOnce = true;
-  [300, 1200, 3000].forEach(ms => window.setTimeout(restoreViewportAfterPdf, ms));
-}
-function onReturnFromPdf() {
-  if (!pdfExportedOnce || document.hidden) return;
-  [0, 350, 1000].forEach(ms => window.setTimeout(restoreViewportAfterPdf, ms));
-}
-window.addEventListener('pageshow', onReturnFromPdf);
-window.addEventListener('focus', onReturnFromPdf);
-document.addEventListener('visibilitychange', onReturnFromPdf);
-// عارض PDF في تطبيق الشاشة الرئيسية قد لا يطلق أحداث العودة، لذلك نراقب المقياس بعد أول تصدير.
-if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (pdfExportedOnce && viewportLooksWrong()) restoreViewportAfterPdf(); });
-window.setInterval(() => { if (pdfExportedOnce && !viewportRestoring && viewportLooksWrong()) restoreViewportAfterPdf(); }, 600);
-document.addEventListener('touchstart', () => { if (pdfExportedOnce && viewportLooksWrong()) restoreViewportAfterPdf(); }, { passive: true });
 async function exportResultsPdf() {
   if (!results.length) {
     showToast('لا توجد أوراق مصححة لتصديرها.');
@@ -2603,8 +2549,6 @@ async function exportResultsPdf() {
     showToast('تم تنزيل ملف PDF تلقائيًا.');
   } catch (error) {
     if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
-  } finally {
-    armPdfViewportGuard();
   }
 }
 
