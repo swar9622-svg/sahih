@@ -364,11 +364,11 @@ h1 em { color: var(--green); font-style: normal; }
 .grade-sheet-table th:first-child { width: 76%; }
 .grade-sheet-table th:last-child { width: 24%; }
 .grade-sheet-table td { padding: 0; border-top: 1px solid var(--line); vertical-align: middle; }
-.grade-name-image { display: block; width: 100%; height: 64px; max-height: none; object-fit: fill; background: #fff; }
+.grade-name-image { display: block; width: 100%; height: auto; max-height: none; aspect-ratio: 73 / 10; object-fit: contain; background: #fff; }
 .grade-name-fallback { color: var(--muted); font-size: 11px; }
-.grade-sheet-score { display: flex; align-items: baseline; justify-content: center; gap: 4px; direction: ltr; white-space: nowrap; }
+.grade-sheet-score { display: flex; align-items: baseline; justify-content: center; gap: 4px; direction: rtl; white-space: nowrap; }
 .grade-sheet-score strong { display: inline; color: var(--green-dark); font-size: 18px; font-weight: 820; }
-.grade-sheet-score small { display: inline; margin: 0; color: var(--muted); font-size: 10px; }
+.grade-sheet-score small { display: inline; margin: 0; color: var(--muted); font-size: 10px; direction: ltr; unicode-bidi: isolate; }
 .grade-sheet-actions { margin-top: 12px; }
 .grade-sheet-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
 
@@ -3448,18 +3448,20 @@ async function composeGradeSheetPages(){
       try{
         const crop=await createNameStripDataUrl(result.preview);
         const image=await loadGradeSheetImage(crop);
-        g.drawImage(image,M+GRADE_W+1,rowY+1,NAME_W-2,ROW-2);
+        const maxW=NAME_W-28,maxH=ROW-24,scale=Math.min(maxW/image.naturalWidth,maxH/image.naturalHeight);
+        const iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;
+        g.drawImage(image,M+GRADE_W+(NAME_W-iw)/2,rowY+(ROW-ih)/2,iw,ih);
       }catch(_){
         g.fillStyle='#6d7872'; g.font=`22px ${FONT}`; g.direction='rtl'; g.textAlign='center';
         g.fillText('صورة الاسم غير متوفرة',M+GRADE_W+NAME_W/2,rowY+ROW/2);
       }
       const center=M+GRADE_W/2,main=formatScore(grade.value),denom=`/${arabicNumber.format(grade.max)}`;
-      g.direction='ltr'; g.textAlign='left'; g.font=`bold 48px ${FONT}`;
-      const mainW=g.measureText(main).width;
-      g.font=`26px ${FONT}`; const denomW=g.measureText(denom).width;
+      g.direction='ltr'; g.textAlign='left'; g.font=`26px ${FONT}`;
+      const denomW=g.measureText(denom).width;
+      g.font=`bold 48px ${FONT}`; const mainW=g.measureText(main).width;
       const startX=center-(mainW+10+denomW)/2;
-      g.fillStyle='#0b5d50'; g.font=`bold 48px ${FONT}`; g.fillText(main,startX,rowY+ROW/2);
-      g.fillStyle='#6d7872'; g.font=`26px ${FONT}`; g.fillText(denom,startX+mainW+10,rowY+ROW/2);
+      g.fillStyle='#6d7872'; g.font=`26px ${FONT}`; g.fillText(denom,startX,rowY+ROW/2);
+      g.fillStyle='#0b5d50'; g.font=`bold 48px ${FONT}`; g.fillText(main,startX+denomW+10,rowY+ROW/2);
       g.direction='rtl';
       index++; y+=ROW;
     }
