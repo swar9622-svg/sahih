@@ -3369,7 +3369,7 @@ function openGradeSheet(){
     const nameCell=document.createElement('td');
     const nameImage=document.createElement('img');
     nameImage.className='grade-name-image';
-    nameImage.alt=`صورة الاسم في الورقة ${arabicNumber.format(result.id)}`;
+    nameImage.alt='';
     nameCell.append(nameImage);
     const scoreCell=document.createElement('td');
     scoreCell.className='grade-sheet-score';
@@ -3385,7 +3385,10 @@ function openGradeSheet(){
     scoreCell.append(scoreText,slash,denominator);
     tr.append(nameCell,scoreCell);
     gradeSheetBody.append(tr);
-    imageTasks.push(createNameStripDataUrl(result.preview).then(src=>{nameImage.src=src;}).catch(()=>{
+    imageTasks.push(createNameStripDataUrl(result.preview).then(src=>{
+      nameImage.src=src;
+      nameImage.alt=`صورة الاسم في الورقة ${arabicNumber.format(result.id)}`;
+    }).catch(()=>{
       const fallback=document.createElement('span');
       fallback.className='grade-name-fallback';
       fallback.textContent='تعذّر تجهيز صورة الاسم';
