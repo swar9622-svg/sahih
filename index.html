@@ -363,11 +363,12 @@ h1 em { color: var(--green); font-style: normal; }
 .grade-sheet-table th { background: var(--green-wash); color: var(--green-dark); font-size: 12px; font-weight: 750; padding: 10px 7px; }
 .grade-sheet-table th:first-child { width: 76%; }
 .grade-sheet-table th:last-child { width: 24%; }
-.grade-sheet-table td { padding: 8px; border-top: 1px solid var(--line); }
-.grade-name-image { display: block; width: 100%; max-height: 74px; object-fit: contain; background: #fff; }
+.grade-sheet-table td { padding: 0; border-top: 1px solid var(--line); vertical-align: middle; }
+.grade-name-image { display: block; width: 100%; height: 64px; max-height: none; object-fit: fill; background: #fff; }
 .grade-name-fallback { color: var(--muted); font-size: 11px; }
-.grade-sheet-score strong { display: block; color: var(--green-dark); font-size: 17px; font-weight: 820; }
-.grade-sheet-score small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+.grade-sheet-score { display: flex; align-items: baseline; justify-content: center; gap: 4px; direction: ltr; white-space: nowrap; }
+.grade-sheet-score strong { display: inline; color: var(--green-dark); font-size: 18px; font-weight: 820; }
+.grade-sheet-score small { display: inline; margin: 0; color: var(--muted); font-size: 10px; }
 .grade-sheet-actions { margin-top: 12px; }
 .grade-sheet-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
 
@@ -771,9 +772,9 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         </table>
       </div>
       <div class="analysis-actions grade-sheet-actions">
-        <button id="gradeSheetPrint" class="button button-primary grade-sheet-print" type="button">طباعة / حفظ PDF</button>
+        <button id="gradeSheetPrint" class="button button-primary grade-sheet-print" type="button">تصدير كشف الدرجات PDF</button>
       </div>
-      <p class="grade-sheet-hint">من نافذة الطباعة اختر «حفظ كـ PDF» لحفظ الكشف.</p>
+      <p class="grade-sheet-hint">يُجهّز ملف PDF بصورة الاسم والدرجة لكل ورقة.</p>
     </section>
   </div>
   <div id="liveResult" class="live-result" hidden><div id="liveCard" class="live-card"></div><p class="live-tap">المس أي مكان للعودة للكاميرا</p></div>
@@ -3373,7 +3374,8 @@ function openGradeSheet(){
     const scoreText=document.createElement('strong');
     scoreText.textContent=formatScore(grade.value);
     const denominator=document.createElement('small');
-    denominator.textContent=`من ${arabicNumber.format(grade.max)}`;
+    denominator.textContent=`/${arabicNumber.format(grade.max)}`;
+    scoreCell.setAttribute('aria-label',`الدرجة ${formatScore(grade.value)} من ${arabicNumber.format(grade.max)}`);
     scoreCell.append(scoreText,denominator);
     tr.append(nameCell,scoreCell);
     gradeSheetBody.append(tr);
@@ -3399,10 +3401,136 @@ function closeGradeSheet(restoreFocus=true){
   unlockModalBackground();
   if(restoreFocus&&!resultsSection.hidden)gradeSheetButton.focus({preventScroll:true});
 }
-function printGradeSheet(){
-  if(gradeSheetPrintButton.disabled)return;
-  document.body.classList.add('printing-grade-sheet');
-  window.print();
+function loadGradeSheetImage(src){
+  return new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error('تعذر تحميل صورة الاسم.'));
+    image.src=src;
+  });
+}
+async function composeGradeSheetPages(){
+  const ordered=[...results].sort((a,b)=>a.id-b.id);
+  const W=1240,H=1754,M=70,TABLE_W=W-M*2,GRADE_W=245,NAME_W=TABLE_W-GRADE_W,HEAD=58,ROW=160;
+  const FONT='Tahoma, Arial, sans-serif',pages=[];
+  const firstGrade=scoreOf(gradeAnswers(ordered[0].answers,ordered[0].answerKey));
+  const title=examTitleEl.value.trim()||'كشف الدرجات';
+  const date=new Date().toLocaleDateString('ar-SA');
+  let index=0,pageNo=0;
+  while(index<ordered.length){
+    const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+    const g=canvas.getContext('2d');
+    if(!g)throw new Error('تعذر تجهيز صفحة PDF.');
+    g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+    const firstPage=pageNo===0;
+    g.fillStyle='#e5f2ed'; g.fillRect(0,0,W,firstPage?245:170);
+    g.direction='rtl'; g.textBaseline='middle'; g.textAlign='right';
+    g.fillStyle='#202a27'; g.font=`bold ${firstPage?54:38}px ${FONT}`;
+    g.fillText(title,W-M,firstPage?72:53,W-M*2);
+    g.fillStyle='#0b5d50'; g.font=`bold ${firstPage?32:26}px ${FONT}`;
+    g.fillText('كشف الدرجات',W-M,firstPage?137:105,W-M*2);
+    g.fillStyle='#6d7872'; g.font=`${firstPage?24:20}px ${FONT}`;
+    g.fillText(`عدد الأوراق: ${arabicNumber.format(ordered.length)}  ·  الدرجة من ${arabicNumber.format(firstGrade.max)}  ·  ${date}`,W-M,firstPage?198:145,W-M*2);
+    let y=firstPage?280:200;
+    g.fillStyle='#e5f2ed'; g.fillRect(M,y,TABLE_W,HEAD);
+    g.strokeStyle='#aebbb1'; g.lineWidth=2; g.strokeRect(M,y,TABLE_W,HEAD);
+    g.fillStyle='#0b5d50'; g.font=`bold 26px ${FONT}`; g.textAlign='center';
+    g.fillText('صورة الاسم',M+GRADE_W+NAME_W/2,y+HEAD/2);
+    g.fillText('الدرجة',M+GRADE_W/2,y+HEAD/2);
+    g.beginPath(); g.moveTo(M+GRADE_W,y); g.lineTo(M+GRADE_W,y+HEAD); g.stroke();
+    y+=HEAD;
+    while(index<ordered.length&&y+ROW<=H-105){
+      const result=ordered[index],grade=scoreOf(gradeAnswers(result.answers,result.answerKey));
+      const rowY=y;
+      g.fillStyle=index%2?'#f7faf8':'#fff'; g.fillRect(M,rowY,TABLE_W,ROW);
+      g.strokeStyle='#cbd3cd'; g.lineWidth=1.5; g.strokeRect(M,rowY,TABLE_W,ROW);
+      g.beginPath(); g.moveTo(M+GRADE_W,rowY); g.lineTo(M+GRADE_W,rowY+ROW); g.stroke();
+      try{
+        const crop=await createNameStripDataUrl(result.preview);
+        const image=await loadGradeSheetImage(crop);
+        g.drawImage(image,M+GRADE_W+1,rowY+1,NAME_W-2,ROW-2);
+      }catch(_){
+        g.fillStyle='#6d7872'; g.font=`22px ${FONT}`; g.direction='rtl'; g.textAlign='center';
+        g.fillText('صورة الاسم غير متوفرة',M+GRADE_W+NAME_W/2,rowY+ROW/2);
+      }
+      const center=M+GRADE_W/2,main=formatScore(grade.value),denom=`/${arabicNumber.format(grade.max)}`;
+      g.direction='ltr'; g.textAlign='left'; g.font=`bold 48px ${FONT}`;
+      const mainW=g.measureText(main).width;
+      g.font=`26px ${FONT}`; const denomW=g.measureText(denom).width;
+      const startX=center-(mainW+10+denomW)/2;
+      g.fillStyle='#0b5d50'; g.font=`bold 48px ${FONT}`; g.fillText(main,startX,rowY+ROW/2);
+      g.fillStyle='#6d7872'; g.font=`26px ${FONT}`; g.fillText(denom,startX+mainW+10,rowY+ROW/2);
+      g.direction='rtl';
+      index++; y+=ROW;
+    }
+    g.fillStyle='#9aa49e'; g.font=`20px ${FONT}`; g.textAlign='center';
+    g.fillText(arabicNumber.format(pageNo+1),W/2,H-48);
+    pages.push(canvas); pageNo++;
+  }
+  return pages;
+}
+async function createGradeSheetPdf(){
+  const pages=await composeGradeSheetPages(),objects=[];
+  const addObject=content=>{objects.push(content);return objects.length;};
+  const refs=[];
+  pages.forEach((canvas,index)=>{
+    const binary=atob(canvas.toDataURL('image/jpeg',0.94).split(',')[1]),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const imageObject=addObject({dict:`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`,bytes});
+    const pw=canvas.width/2,ph=canvas.height/2;
+    const contentBytes=new TextEncoder().encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im${index+1} Do Q`);
+    const contentObject=addObject({dict:`<< /Length ${contentBytes.length} >>`,bytes:contentBytes});
+    const pageObject=addObject(null);
+    refs.push({pageObject,imageObject,contentObject,name:`Im${index+1}`,pw,ph});
+  });
+  const pagesObject=addObject(null),catalogObject=addObject(null);
+  for(const page of refs){
+    objects[page.pageObject-1]=`<< /Type /Page /Parent ${pagesObject} 0 R /MediaBox [0 0 ${page.pw} ${page.ph}] /Resources << /XObject << /${page.name} ${page.imageObject} 0 R >> >> /Contents ${page.contentObject} 0 R >>`;
+  }
+  objects[pagesObject-1]=`<< /Type /Pages /Kids [${refs.map(page=>`${page.pageObject} 0 R`).join(' ')}] /Count ${refs.length} >>`;
+  objects[catalogObject-1]=`<< /Type /Catalog /Pages ${pagesObject} 0 R >>`;
+  const enc=new TextEncoder(),chunks=['%PDF-1.4\n%\xFF\xFF\xFF\xFF\n'],offsets=[0];
+  let byteLength=enc.encode(chunks[0]).length;
+  for(let i=0;i<objects.length;i++){
+    offsets.push(byteLength);
+    const object=objects[i],prefix=`${i+1} 0 obj\n`;
+    if(typeof object==='string'){
+      const chunk=`${prefix}${object}\nendobj\n`; chunks.push(chunk); byteLength+=enc.encode(chunk).length;
+    }else{
+      const header=`${prefix}${object.dict}\nstream\n`,footer='\nendstream\nendobj\n';
+      chunks.push(header,object.bytes,footer); byteLength+=enc.encode(header).length+object.bytes.length+enc.encode(footer).length;
+    }
+  }
+  const xrefOffset=byteLength;
+  let xref=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+  for(let i=1;i<offsets.length;i++)xref+=`${String(offsets[i]).padStart(10,'0')} 00000 n \n`;
+  chunks.push(xref,`trailer\n<< /Size ${objects.length+1} /Root ${catalogObject} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  return new Blob(chunks,{type:'application/pdf'});
+}
+async function exportGradeSheetPdf(){
+  if(!results.length){showToast('لا توجد أوراق مصححة لتصديرها.');return;}
+  const originalText=gradeSheetPrintButton.textContent;
+  gradeSheetPrintButton.disabled=true; gradeSheetPrintButton.textContent='جارٍ تجهيز PDF…';
+  gradeSheetStatus.textContent='جارٍ إنشاء ملف PDF لكشف الدرجات…'; gradeSheetStatus.hidden=false;
+  try{
+    const blob=await createGradeSheetPdf();
+    const filename=`grade-sheet-${new Date().toISOString().slice(0,10)}.pdf`;
+    if(window.showSaveFilePicker){
+      const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'ملف PDF',accept:{'application/pdf':['.pdf']}}]});
+      const writable=await handle.createWritable(); await writable.write(blob); await writable.close();
+    }else{
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url; link.download=filename; link.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+    }
+    gradeSheetStatus.textContent='تم تجهيز كشف الدرجات PDF.';
+    showToast('تم تصدير كشف الدرجات PDF بنجاح.');
+  }catch(error){
+    if(error?.name==='AbortError')gradeSheetStatus.textContent='تم إلغاء حفظ ملف PDF.';
+    else{gradeSheetStatus.textContent='تعذر إنشاء ملف PDF. حاول مرة أخرى.';showToast('تعذر تصدير كشف الدرجات PDF.');}
+  }finally{
+    gradeSheetPrintButton.disabled=false; gradeSheetPrintButton.textContent=originalText;
+  }
 }
 
 function openAnalysis() {
@@ -3575,7 +3703,7 @@ analysisOverlay.addEventListener('click', e => { if (e.target === analysisOverla
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !analysisOverlay.hidden) closeAnalysis(); });
 gradeSheetButton.addEventListener('click', openGradeSheet);
 gradeSheetCloseButton.addEventListener('click', () => closeGradeSheet());
-gradeSheetPrintButton.addEventListener('click', printGradeSheet);
+gradeSheetPrintButton.addEventListener('click', exportGradeSheetPdf);
 gradeSheetOverlay.addEventListener('click', e => { if (e.target === gradeSheetOverlay) closeGradeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !gradeSheetOverlay.hidden) closeGradeSheet(); });
 window.addEventListener('afterprint', () => document.body.classList.remove('printing-grade-sheet'));
