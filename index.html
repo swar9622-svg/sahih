@@ -127,11 +127,11 @@ h1 em { color: var(--green); font-style: normal; }
 .results-actions .button { min-height: 38px; padding-inline: 12px; font-size: 11px; }
 .results-list { display: grid; gap: 13px; }
 .result-card { overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 5px 20px #20372e08; }
-.result-top { display: flex; gap: 17px; align-items: center; padding: 19px 20px 15px; }
-.score-wrap { position: relative; width: 88px; height: 88px; flex: 0 0 88px; display: grid; place-content: center; text-align: center; border-radius: 50%; background: conic-gradient(var(--green) var(--score-angle), #edf1ed 0); }
-.score-wrap::before { position: absolute; inset: 6px; content: ""; background: var(--surface); border-radius: inherit; }
+.result-top { display: flex; gap: 12px; align-items: center; padding: 12px 16px 5px; }
+.score-wrap { position: relative; width: 66px; height: 66px; flex: 0 0 66px; display: grid; place-content: center; text-align: center; border-radius: 50%; background: conic-gradient(var(--green) var(--score-angle), #edf1ed 0); }
+.score-wrap::before { position: absolute; inset: 5px; content: ""; background: var(--surface); border-radius: inherit; }
 .score-main, .score-denom { position: relative; z-index: 1; line-height: 1.15; }
-.score-main { color: var(--green-dark); font-size: 25px; font-weight: 820; }
+.score-main { color: var(--green-dark); font-size: 20px; font-weight: 820; }
 .score-denom { color: var(--muted); font-size: 10px; }
 .result-copy { min-width: 0; flex: 1; }
 .result-copy h3 { margin: 0 0 5px; font-size: 15px; font-weight: 760; }
@@ -168,8 +168,8 @@ h1 em { color: var(--green); font-style: normal; }
 .result-heading .result-tag { margin: 0; }
 .edit-result { display: flex; align-items: center; justify-content: center; min-height: 36px; margin-top: 10px; padding: 0 18px; border: 1px solid var(--green); border-radius: 9px; color: var(--green-dark); background: var(--surface); font-family: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
 .edit-result[aria-expanded="true"] { color: #fff; background: var(--green); }
-.result-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.result-controls .edit-result { margin-top: 0; }
+.result-controls { display: grid; grid-template-columns: repeat(2, 74px); align-items: center; justify-content: start; gap: 6px; margin-top: 6px; }
+.result-controls .edit-result, .result-controls .remove-result { box-sizing: border-box; width: 74px; min-width: 74px; max-width: 74px; height: 32px; min-height: 32px; margin: 0; padding: 0 6px; font-size: 11px; line-height: 1; }
 .edit-panel { display: grid; gap: 10px; padding: 0 11px 14px; }
 .edit-sheet { display: block; width: 100%; max-width: 560px; height: auto; margin-inline: auto; border: 1px solid var(--line); border-radius: 9px; cursor: zoom-in; }
 .live-card .answer-review { margin-block: 10px; }
@@ -221,9 +221,9 @@ h1 em { color: var(--green); font-style: normal; }
   .option-choice { height: 27px; font-size: 11px; }
   .scan-actions { gap: 8px; }
   .button { padding-inline: 9px; font-size: 12px; }
-  .result-top { padding: 16px 15px 13px; gap: 12px; }
-  .score-wrap { width: 77px; height: 77px; flex-basis: 77px; }
-  .score-main { font-size: 22px; }
+  .result-top { padding: 10px 12px 3px; gap: 10px; }
+  .score-wrap { width: 56px; height: 56px; flex-basis: 56px; }
+  .score-main { font-size: 18px; }
   .result-body { grid-template-columns: 88px minmax(0,1fr); gap: 9px; padding: 12px 11px 13px; }
   .result-preview { width: 88px; height: auto; aspect-ratio: auto; }
   .result-actions { padding-inline: 11px; }
@@ -290,7 +290,7 @@ h1 em { color: var(--green); font-style: normal; }
 .live-tap{color:#cfe0d8;font-size:12px;margin:10px 0 0;text-align:center;width:100%;grid-row:2}
 .result-preview{object-fit:contain!important}
 /* تخطيط بطاقة النتيجة: قص الاسم والفصل، معاينة الورقة، والإحصاءات */
-.result-body{display:grid;grid-template-columns:minmax(0,1fr) 124px;grid-template-areas:"name name" "preview stats";gap:10px;padding:12px 18px 18px;align-items:start}
+.result-body{display:grid;grid-template-columns:minmax(0,1fr) 124px;grid-template-areas:"name name" "preview stats";gap:6px;padding:4px 16px 12px;align-items:start}
 .result-preview{grid-area:preview;width:124px;max-height:260px;height:auto;object-fit:contain!important;cursor:zoom-in;border:1px solid var(--line);border-radius:9px}
 .result-body .result-stats{grid-area:stats;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;border:0;border-radius:0;overflow:visible;align-self:stretch;min-height:0;height:100%;max-height:260px}
 .result-body .result-stats .stat{border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:4px 3px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;overflow:hidden}
@@ -302,7 +302,7 @@ h1 em { color: var(--green); font-style: normal; }
 .result-card.is-editing .result-body .result-stats { grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: 48px; height: auto; gap: 6px; }
 .result-zoom-overlay{position:fixed;inset:0;z-index:100;background:#000e;display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}
 .result-zoom-overlay img{max-width:100%;max-height:100%;object-fit:contain;cursor:default}
-@media(max-width:520px){.result-body{grid-template-columns:minmax(0,1fr) 112px;gap:8px;padding:11px}.result-preview{width:112px;max-height:220px}.result-body .result-stats{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;max-height:220px}.result-body .result-stats .stat{padding:3px 2px}.result-body .result-stats .stat strong{font-size:14px}.result-body .result-stats .stat span{font-size:9px}.result-name-strip{max-height:105px}}
+@media(max-width:520px){.result-body{grid-template-columns:minmax(0,1fr) 112px;gap:6px;padding:4px 11px 11px}.result-preview{width:112px;max-height:220px}.result-body .result-stats{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;max-height:220px}.result-body .result-stats .stat{padding:3px 2px}.result-body .result-stats .stat strong{font-size:14px}.result-body .result-stats .stat span{font-size:9px}.result-name-strip{max-height:105px}}
 
 
 /* قصاصة الاسم والفصل بكامل عرض البطاقة دون تمطيط */
