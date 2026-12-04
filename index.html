@@ -1821,7 +1821,7 @@ const downloadFormButton = document.getElementById('downloadForm');
 const printResultsButton = document.getElementById('printResults');
 
 function formatScore(value) {
-  return roundGradeUpEl.checked ? arabicNumber.format(value) : scoreTenthNumber.format(value);
+  return Number.isInteger(value) ? arabicNumber.format(value) : scoreTenthNumber.format(value);
 }
 function scoreOf(grade) {
   const m = Number(examMaxEl.value);
@@ -3045,7 +3045,7 @@ function updateAvg() {
   if (!results.length) { el.textContent = ''; return; }
   const v = results.map(r => scoreOf(gradeAnswers(r.answers, r.answerKey)));
   const avg = v.reduce((a, b) => a + b.value, 0) / v.length;
-  el.textContent = `المتوسط: ${scoreTenthNumber.format(Math.round(avg * 10) / 10)} من ${arabicNumber.format(v[0].max)} · الأعلى ${formatScore(Math.max(...v.map(x => x.value)))} · الأدنى ${formatScore(Math.min(...v.map(x => x.value)))}`;
+  el.textContent = `المتوسط: ${formatScore(Math.round(avg * 10) / 10)} من ${arabicNumber.format(v[0].max)} · الأعلى ${formatScore(Math.max(...v.map(x => x.value)))} · الأدنى ${formatScore(Math.min(...v.map(x => x.value)))}`;
 }
 answerKeyEl.addEventListener('keydown', event => {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
