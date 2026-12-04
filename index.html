@@ -68,7 +68,8 @@ h1 em { color: var(--green); font-style: normal; }
 .key-grid { display: block; column-count: 3; column-gap: 9px; }
 .key-grid > .key-item { break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 9px; }
 .key-item { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 12px; transition: border-color .18s, background .18s; }
-.key-item.is-set { background: #f7fbf8; border-color: #d2e7dc; }
+.key-item.is-set { background: #fff7ed; border-color: #f1cfaa; }
+.key-item.is-set .question-number { color: #9a5b12; background: #ffebd2; }
 .question-number { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; color: #76827c; background: var(--surface-soft); border-radius: 8px; font-size: 11px; font-weight: 750; }
 .option-set { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 3px; flex: 1; }
 .option-choice { flex: 1 1 0; max-width: 32px; min-width: 0; height: 29px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #6c7771; cursor: pointer; font-size: 12px; font-weight: 700; transition: .16s ease; -webkit-tap-highlight-color: transparent; }
@@ -102,7 +103,7 @@ h1 em { color: var(--green); font-style: normal; }
 .camera-setting { min-width: 0; display: grid; grid-template-rows: minmax(28px, auto) 38px; gap: 5px; }
 .camera-setting label { display: flex; align-items: end; line-height: 1.35; }
 .camera-orientation select { width: 100%; min-width: 0; min-height: 38px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fff; font-size: 12px; }
-.bw-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; margin: -3px 0 12px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: #f8faf8; font-size: 12px; cursor: pointer; }
+.bw-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 38px; margin: -3px 0 12px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: #f8faf8; font-size: 12px; cursor: pointer; }
 .bw-toggle input { width: 17px; height: 17px; margin: 0; accent-color: var(--green); }
 @media (max-width: 480px) { .camera-orientation { gap: 6px; font-size: 10px; } .camera-orientation select { padding-inline: 4px; font-size: 11px; } }
 .camera-stage video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; }
@@ -242,8 +243,8 @@ h1 em { color: var(--green); font-style: normal; }
 }
 .form-builder-controls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
 .builder-field { min-width: 0; display: grid; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 680; }
-.builder-field input, .builder-field select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font-size: 13px; }
-.builder-field input, .builder-field select { box-sizing: border-box; height: 42px; margin: 0; -webkit-appearance: none; appearance: none; font-family: inherit; line-height: normal; text-align: center; text-align-last: center; }
+.builder-field input, .builder-field select { width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font-size: 13px; }
+.builder-field input, .builder-field select { box-sizing: border-box; height: 36px; margin: 0; -webkit-appearance: none; appearance: none; font-family: inherit; line-height: normal; text-align: center; text-align-last: center; }
 .builder-field input[type="number"] { -moz-appearance: textfield; }
 .builder-field input::-webkit-inner-spin-button, .builder-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .builder-field select { padding-left: 18px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2366726b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat left 7px center; }
@@ -341,12 +342,12 @@ h1 em { color: var(--green); font-style: normal; }
 .workspace-buttons .button { min-height: 44px; padding-inline: 16px; font-size: 13px; }
 #workspaceActions[hidden], #accForm[hidden], #accKey[hidden], #accScan[hidden], #howto[hidden] { display: none !important; }
 .start-screen { margin: 8px 0 20px; padding: clamp(22px, 5vw, 38px); border: 1px solid #dce8df; border-radius: 24px; background: linear-gradient(140deg, #fff 5%, #eff7f2 100%); box-shadow: 0 10px 32px #20372e0a; }
-.start-screen h2 { margin: 0; font-size: clamp(23px, 4vw, 31px); }
+.start-screen h2 { margin: 0; font-size: clamp(23px, 4vw, 31px); text-align: center; }
 .start-screen p { max-width: 610px; margin: 9px 0 0; color: var(--muted); line-height: 1.8; font-size: 14px; }
-.start-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; max-width: 650px; margin-top: 23px; }
-.start-actions .button { min-height: 56px; border-radius: 14px; font-size: 14px; }
-.start-hint { margin-top: 17px !important; font-size: 11px !important; }
-@media (max-width: 480px) { .start-screen { padding: 21px 16px; } .start-actions { grid-template-columns: 1fr; gap: 8px; margin-top: 18px; } }
+.start-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(100%, 520px); margin: 20px auto 0; }
+.start-actions .button { min-height: 46px; border-radius: 12px; font-size: 14px; }
+.start-hint { margin-top: 14px !important; font-size: 11px !important; text-align: center; }
+@media (max-width: 480px) { .start-screen { padding: 21px 16px; } .start-actions { grid-template-columns: 1fr; width: min(100%, 300px); gap: 8px; margin-top: 16px; } }
 @media (max-width: 520px) {
   .workspace-actions { margin-bottom: 10px; }
   .workspace-buttons .button { min-height: 46px; padding-inline: 14px; font-size: 12px; }
@@ -430,6 +431,12 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .adv { margin-top: 5px; }
 .scan-panel .camera-stage { margin: 14px auto 0; }
 .scan-panel .camera-stage[hidden] { display: none; }
+.auto-pick-row { display: grid; grid-template-columns: 1.8fr .9fr; align-items: stretch; gap: 8px; margin: 0 0 12px; }
+.auto-pick-row .bw-toggle { width: 100%; height: 38px; min-height: 38px; margin: 0; padding: 0 8px; white-space: nowrap; }
+.result-stats .stat.is-correct { background: #edf7f0; border-color: #d1e7d8; }
+.result-stats .stat.is-wrong { background: #fdf0ee; border-color: #f0d3ce; }
+.result-stats .stat.is-blank { background: #f1f3f2; border-color: #dfe4e1; }
+.result-stats .stat.is-review { background: #fff7e8; border-color: #f0dfbd; }
 .autosave-status { min-height: 18px; margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .autosave-status[data-state="saved"] { color: var(--green-dark); }
 .autosave-status[data-state="error"] { color: var(--red); }
@@ -449,12 +456,11 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
     <main id="top">
       <section class="intro" aria-labelledby="page-title">
         <div class="eyebrow"><span class="eyebrow-line"></span> قارئ كروت الإجابة</div>
-        <h1 id="page-title">الورقة تدخل.<br /><em>الدرجة تطلع.</em><small style="display:block;color:var(--muted);font-size:14px;font-weight:700;margin-top:8px">الإصدار 4 — تحسين التقاط الحدود</small></h1>
+        <h1 id="page-title">الورقة تدخل.<br /><em>الدرجة تطلع.</em></h1>
       </section>
 
       <section id="startScreen" class="start-screen" aria-labelledby="startTitle">
         <h2 id="startTitle">كيف تريد أن تبدأ؟</h2>
-        <p>أنشئ اختبارًا باسمه أولًا، ثم جهّز نموذج الإجابة وصوّر أوراق الطلاب. أو افتح اختبارًا سابقًا للمتابعة من حيث توقفت.</p>
         <div class="start-actions">
           <button id="startNewExamButton" class="button button-primary" type="button">إنشاء اختبار جديد</button>
           <button id="startExamsButton" class="button button-secondary" type="button">اختباراتي</button>
@@ -523,7 +529,6 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
             <label class="button button-secondary" for="templateInput"><span class="button-icon" aria-hidden="true">↑</span> استيراد ملف</label>
             <input id="templateInput" type="file" accept=".sahih,application/json" hidden />
           </div>
-          <p class="key-camera-note">تصوير نموذج الإجابة يكون هنا في القسم ٢. تصوير كروت الطلاب للتصحيح في القسم ٣.</p>
           <div id="keyCameraHost" class="key-camera-host"></div>
         </div>
         </div></div></div>
@@ -545,7 +550,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <span>أدخل نموذج الإجابة أولًا لبدء التصحيح.</span>
         </div>
         <details class="adv">
-          <summary><span>إعدادات متقدمة<small>الدقة، الحساسية، أبيض وأسود، الباركود</small></span></summary>
+          <summary><span>إعدادات متقدمة</span></summary>
           <div class="adv-body">
         <div class="camera-orientation">
           <div class="camera-setting">
@@ -576,9 +581,9 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <label class="bw-toggle" style="margin:0;padding:8px 9px;gap:6px"><input id="bwProcessing" type="checkbox" /> <span>أبيض وأسود</span></label>
           <label class="bw-toggle" style="margin:0;padding:8px 9px;gap:6px" title="يبيّض الورقة (الأصفر أو البيج) مع بقاء ألوان التظليل"><input id="whitePaper" type="checkbox" /> <span>ورقة بيضاء</span></label>
         </div>
-        <div style="display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0 0 12px">
-          <label class="bw-toggle" style="margin:0"><input id="autoPickDarkest" type="checkbox" /> <span>اعتماد الأغمق تلقائيًا</span></label>
-          <label class="bw-toggle" id="autoPickMaxLabel" style="margin:0;opacity:.45" title="يعمل مع الاعتماد التلقائي: يقرأ كل الأسئلة بلا «؟» إلا الفارغ"><input id="autoPickMax" type="checkbox" disabled /> <span>الأقصى</span></label>
+        <div class="auto-pick-row">
+          <label class="bw-toggle"><input id="autoPickDarkest" type="checkbox" /> <span>اعتماد الأغمق تلقائيًا</span></label>
+          <label class="bw-toggle" id="autoPickMaxLabel" style="opacity:.45" title="يعمل مع الاعتماد التلقائي: يقرأ كل الأسئلة بلا «؟» إلا الفارغ"><input id="autoPickMax" type="checkbox" disabled /> <span>الأقصى</span></label>
         </div>
         <label class="bw-toggle" style="margin-top:0"><input id="skipBarcode" type="checkbox" /> <span>التصحيح بدون التحقق من الباركود</span></label>
           </div>
@@ -593,7 +598,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         </div>
         <div class="scan-actions">
           <button id="cameraButton" class="button button-primary" type="button" disabled>
-            <span class="button-icon" aria-hidden="true">▣</span> تصوير كروت الطلاب
+            <span class="button-icon" aria-hidden="true">▣</span> تصوير الكروت
           </button>
           <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
             <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
@@ -2485,7 +2490,7 @@ function stopCamera() {
   cameraVideo.srcObject = null;
   cameraStage.hidden = true;
   cameraBadge.classList.remove('has-markers');
-  cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">▣</span> تصوير كروت الطلاب';
+  cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">▣</span> تصوير الكروت';
   cameraButton.classList.remove('button-secondary');
   cameraButton.classList.add('button-primary');
   cameraButton.disabled = busy || answerKey.some(answer => answer === null);
@@ -2531,7 +2536,7 @@ async function toggleCamera() {
     cameraStage.hidden = false;
     await cameraVideo.play();
     syncCameraOrientation();
-    cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">×</span> إيقاف تصوير الطلاب';
+    cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">×</span> إيقاف';
     cameraButton.classList.remove('button-primary');
     cameraButton.classList.add('button-secondary');
     cameraButton.disabled = false;
@@ -2955,7 +2960,7 @@ function renderResults() {
     const statData = [
       ['صحيح', grade.correct, 'is-correct'],
       ['خطأ', grade.wrong, 'is-wrong'],
-      ['فارغ', grade.blank, ''],
+      ['فارغ', grade.blank, 'is-blank'],
       ['مراجعة', grade.review, 'is-review'],
     ];
     statData.forEach(([label, value, modifier]) => {
