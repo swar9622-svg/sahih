@@ -36,7 +36,7 @@
 * { box-sizing: border-box; }
 html, body { max-width: 100%; overflow-x: hidden; touch-action: pan-x pan-y; }
 body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
-body.analysis-scroll-locked { position: fixed; top: var(--analysis-scroll-top, 0px); left: 0; right: 0; width: 100%; overflow: hidden; }
+body.modal-scroll-locked { position: fixed; top: var(--modal-scroll-top, 0px); left: 0; right: 0; width: 100%; overflow: hidden; }
 button, input { font: inherit; }
 button { color: inherit; }
 .shell { width: min(100% - 40px, 1050px); margin-inline: auto; }
@@ -379,6 +379,16 @@ h1 em { color: var(--green); font-style: normal; }
 .create-exam-form { display: grid; gap: 10px; margin-top: 16px; }
 .create-exam-form input { width: 100%; min-height: 48px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; }
 .create-exam-form .button { width: 100%; }
+.clear-results-panel { gap: 10px; }
+.clear-results-warning { margin: 4px 0; padding: 12px; border: 1px solid #f0d3ce; border-radius: 12px; color: var(--red); background: var(--red-wash); font-size: 13px; line-height: 1.8; }
+.clear-results-label { color: var(--ink); font-size: 12px; font-weight: 700; }
+.clear-results-input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: #fff; font-size: 16px; }
+.clear-results-input:focus { outline: 2px solid #b7d9cb; border-color: var(--green); }
+.clear-results-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; margin-top: 3px; }
+.clear-results-actions .button { width: 100%; min-height: 44px; padding: 0 9px; font-size: 12px; }
+.button-danger { color: #fff; background: var(--red); border-color: var(--red); }
+.button-danger:not(:disabled):hover { background: #913b32; }
+.button-danger:disabled { color: #9ca7a0; background: #e3e8e3; border-color: #e3e8e3; box-shadow: none; cursor: not-allowed; transform: none; }
 .key-camera-note { margin: 10px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
 .key-camera-host .camera-stage { margin: 12px auto 0; }
 
@@ -646,6 +656,22 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           </div>
           <div class="analysis-legend"><span class="l-high">٧٠٪ فأكثر</span><span class="l-mid">من ٥٠٪ إلى أقل من ٧٠٪</span><span class="l-low">أقل من ٥٠٪</span></div>
           <div class="analysis-actions"><button id="analysisPdf" class="button button-primary" type="button">تصدير الجدول PDF</button></div>
+        </div>
+      </div>
+
+      <div id="clearResultsOverlay" class="analysis-overlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="clearResultsTitle" aria-describedby="clearResultsWarning">
+        <div class="analysis-panel clear-results-panel">
+          <div class="analysis-head">
+            <h2 id="clearResultsTitle">تأكيد مسح النتائج</h2>
+            <button id="clearResultsClose" class="text-button" type="button">إغلاق</button>
+          </div>
+          <p id="clearResultsWarning" class="clear-results-warning">تحذير: سيؤدي التأكيد إلى مسح جميع نتائج التصحيح ودرجاتها نهائيًا. سيُحفظ هذا التغيير تلقائيًا في الاختبار المفتوح. لن يتأثر نموذج الإجابة أو إعدادات الاختبار.</p>
+          <label class="clear-results-label" for="clearResultsConfirmInput">للمتابعة، اكتب «موافق» كما هي:</label>
+          <input id="clearResultsConfirmInput" class="clear-results-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب موافق" />
+          <div class="clear-results-actions">
+            <button id="clearResultsCancel" class="button button-secondary" type="button">إلغاء</button>
+            <button id="clearResultsConfirm" class="button button-danger" type="button" disabled>موافق، امسح واحفظ</button>
+          </div>
         </div>
       </div>
 
@@ -3149,12 +3175,7 @@ document.getElementById('clearKey').addEventListener('click', () => {
 });
 document.getElementById('clearResults').addEventListener('click', () => {
   if (!currentExamId) { requestNewTestStart(); return; }
-  results.length = 0;
-  nextResultId = 1;
-  renderResults();
-  scheduleAutoSave();
-  hideMessage();
-  showToast('تم مسح نتائج هذه الجلسة.');
+  openClearResultsConfirmation();
 });
 window.addEventListener('pagehide', stopCamera);
 window.addEventListener('beforeunload', stopCamera);
@@ -3171,6 +3192,57 @@ drawAnswerSheet(formPreview);
 const analysisOverlay = document.getElementById('analysisOverlay');
 const analysisBody = document.getElementById('analysisBody');
 const analysisMeta = document.getElementById('analysisMeta');
+const clearResultsOverlay = document.getElementById('clearResultsOverlay');
+const clearResultsInput = document.getElementById('clearResultsConfirmInput');
+const clearResultsConfirmButton = document.getElementById('clearResultsConfirm');
+const clearResultsButton = document.getElementById('clearResults');
+let modalPageScrollY = 0;
+function lockModalBackground() {
+  modalPageScrollY = window.scrollY;
+  document.body.style.setProperty('--modal-scroll-top', `-${modalPageScrollY}px`);
+  document.body.classList.add('modal-scroll-locked');
+}
+function unlockModalBackground() {
+  document.body.classList.remove('modal-scroll-locked');
+  document.body.style.removeProperty('--modal-scroll-top');
+  window.scrollTo(0, modalPageScrollY);
+}
+function openClearResultsConfirmation() {
+  if (!currentExamId || !results.length) return;
+  clearResultsInput.value = '';
+  clearResultsConfirmButton.disabled = true;
+  lockModalBackground();
+  clearResultsOverlay.hidden = false;
+}
+function closeClearResultsConfirmation(restoreFocus = true) {
+  if (clearResultsOverlay.hidden) return;
+  clearResultsOverlay.hidden = true;
+  clearResultsInput.value = '';
+  clearResultsConfirmButton.disabled = true;
+  unlockModalBackground();
+  if (restoreFocus && !document.getElementById('resultsSection').hidden) clearResultsButton.focus({ preventScroll: true });
+}
+clearResultsInput.addEventListener('input', () => {
+  clearResultsConfirmButton.disabled = clearResultsInput.value.trim() !== 'موافق';
+});
+clearResultsInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !clearResultsConfirmButton.disabled) clearResultsConfirmButton.click();
+});
+clearResultsConfirmButton.addEventListener('click', () => {
+  if (!currentExamId || clearResultsInput.value.trim() !== 'موافق') return;
+  results.length = 0;
+  nextResultId = 1;
+  renderResults();
+  scheduleAutoSave();
+  hideMessage();
+  closeClearResultsConfirmation(false);
+  showToast('تم مسح النتائج؛ سيُحفظ التغيير تلقائيًا.');
+});
+document.getElementById('clearResultsCancel').addEventListener('click', () => closeClearResultsConfirmation());
+document.getElementById('clearResultsClose').addEventListener('click', () => closeClearResultsConfirmation());
+clearResultsOverlay.addEventListener('click', event => {
+  if (event.target === clearResultsOverlay) closeClearResultsConfirmation();
+});
 
 function masteryLevel(p) { return p >= 70 ? 'high' : p >= 50 ? 'mid' : 'low'; }
 const MASTERY_COLORS = { high: ['#dff1e8', '#0b5d50', '#1a9a7a'], mid: ['#ffeed8', '#a85a00', '#f08c1a'], low: ['#fde4e1', '#b3261e', '#d9473d'] };
@@ -3211,18 +3283,13 @@ function openAnalysis() {
   const metaParts = [`عدد الأوراق: ${arabicNumber.format(a.papers)}`, `متوسط الإتقان: ${pctText(a.avg)}`];
   analysisMeta.innerHTML = '';
   metaParts.forEach(t => { const sp = document.createElement('span'); sp.textContent = t; analysisMeta.appendChild(sp); });
-  analysisPageScrollY = window.scrollY;
-  document.body.style.setProperty('--analysis-scroll-top', `-${analysisPageScrollY}px`);
-  document.body.classList.add('analysis-scroll-locked');
+  lockModalBackground();
   analysisOverlay.hidden = false;
 }
-let analysisPageScrollY = 0;
 function closeAnalysis() {
   if (analysisOverlay.hidden) return;
   analysisOverlay.hidden = true;
-  document.body.classList.remove('analysis-scroll-locked');
-  document.body.style.removeProperty('--analysis-scroll-top');
-  window.scrollTo(0, analysisPageScrollY);
+  unlockModalBackground();
 }
 
 async function composeAnalysisPages(a) {
@@ -3824,6 +3891,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!newExamOverlay.hidden) closeCreateExam();
   if (!examsOverlay.hidden) closeExams();
+  if (!clearResultsOverlay.hidden) closeClearResultsConfirmation();
 });
 
 // تسجيل العمل بدون إنترنت (يعمل عند الفتح من رابط https)
