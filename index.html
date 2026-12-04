@@ -181,8 +181,8 @@ h1 em { color: var(--green); font-style: normal; }
 .result-body .answer-review, .result-body .review-note { grid-column: 1 / -1; }
 .review-note { margin: 0; padding: 9px 10px; border-radius: 8px; color: #88601d; background: var(--amber-wash); font-size: 10px; line-height: 1.6; }
 .result-actions { display: flex; justify-content: flex-end; padding: 0 18px 14px; }
-.remove-result { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--red); border-radius: 9px; color: var(--red); background: var(--red-wash); font-family: inherit; font-size: 12px; font-weight: 750; white-space: nowrap; cursor: pointer; }
-.remove-result:hover { color: #fff; background: var(--red); }
+.remove-result { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--red); border-radius: 9px; color: var(--red); background: var(--red-wash); font-family: inherit; font-size: 12px; font-weight: 750; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.remove-result:hover, .remove-result:active { color: var(--red); background: var(--red-wash); }
 .howto { display: flex; align-items: flex-start; gap: 13px; margin-top: 27px; padding: 16px 17px; border: 1px solid #e0e8e0; border-radius: 15px; background: #eef3ed; }
 .howto-mark { flex: 0 0 auto; grid-template-columns: repeat(2,5px); grid-template-rows: repeat(2,5px); gap: 2px; padding: 4px; margin-top: 1px; }
 .howto-mark span { width: 5px; height: 5px; background: var(--green); border-radius: 1px; }
@@ -2749,6 +2749,7 @@ async function processAnswerKeySource(source) {
       return row.answer;
     }));
     renderKey();
+    updateKeyState();
     const message = uncertain
       ? `تم تسجيل ${arabicNumber.format(detected)} إجابة، لكن ${arabicNumber.format(uncertain)} تحتاج مراجعة.`
       : `تم تسجيل مفتاح الإجابة كاملًا: ${arabicNumber.format(detected)} إجابة.`;
