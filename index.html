@@ -96,7 +96,6 @@ h1 em { color: var(--green); font-style: normal; }
 .button-secondary.is-disabled { color: #a0aaa3; cursor: not-allowed; }
 .button-icon { font-size: 16px; font-weight: 600; }
 .upload-icon { font-size: 20px; line-height: 1; }
-#imageInput { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .scan-footnote { margin: 12px 2px 0; color: #8b958f; font-size: 10px; line-height: 1.7; }
 .camera-stage { position: relative; overflow: hidden; width: min(100%, 760px); aspect-ratio: var(--sheet-aspect, 1 / 1.414); background: #15201d; border-radius: 16px; margin: 0 auto 14px; min-height: 0; }
 .camera-orientation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 8px; margin: 0 0 12px; color: var(--muted); font-size: 11px; }
@@ -426,13 +425,13 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .scan-actions .button-primary { min-height: 54px; font-size: 14px; }
 .scan-panel .camera-stage { margin-top: 14px; }
 .scan-panel .scan-message { margin-top: 12px; }
-/* عناصر المسح: الإعدادات أعلى المعاينة، والأزرار أسفلها بحجم ثابت */
+/* عناصر المسح: المعاينة أولًا، والإعدادات المتقدمة قابلة للطي أسفلها */
 .scan-panel .scan-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .scan-panel .scan-actions .button,
 .scan-panel .scan-actions .button-primary,
 .scan-panel .scan-actions .button-secondary { width: 100%; min-width: 0; height: 42px; min-height: 42px; padding: 0 9px; font-size: 12px; transform: none; }
 .scan-panel .scan-actions .button:not(:disabled):hover { transform: none; }
-.scan-panel .adv { margin-top: 5px; }
+.scan-panel .adv { margin-top: 8px; }
 .scan-panel .camera-stage { margin: 14px auto 0; }
 .scan-panel .camera-stage[hidden] { display: none; }
 .auto-pick-row { display: grid; grid-template-columns: 1.8fr .9fr; align-items: stretch; gap: 8px; margin: 0 0 12px; }
@@ -441,11 +440,15 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .result-stats .stat.is-wrong { background: #fdf0ee; border-color: #f0d3ce; }
 .result-stats .stat.is-blank { background: #f1f3f2; border-color: #dfe4e1; }
 .result-stats .stat.is-review { background: #fff7e8; border-color: #f0dfbd; }
-.autosave-status { min-height: 18px; margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
-.autosave-status[data-state="saved"] { color: var(--green-dark); }
-.autosave-status[data-state="error"] { color: var(--red); }
+.autosave-status { min-height: 18px; margin: 10px 0 0; padding: 9px 12px; border: 1px solid #e1e8e3; border-radius: 11px; color: var(--muted); background: #fafbf9; font-size: 12px; line-height: 1.6; }
+.autosave-status[data-state="saved"] { color: var(--green-dark); border-color: #cfe3d9; background: var(--green-wash); }
+.autosave-status[data-state="error"] { color: var(--red); border-color: #f0d3ce; background: var(--red-wash); }
 .key-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .key-actions .button { min-width: 0; }
+.scan-panel .adv:not([open]) { display: none; }
+.scan-panel .advanced-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.advanced-toggle-icon { flex: 0 0 7px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+#advancedSettingsToggle[aria-expanded="true"] .advanced-toggle-icon { transform: translateY(2px) rotate(225deg); }
 </style>
 </head>
 <body>
@@ -543,7 +546,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <div class="step-number">٣</div>
           <div class="heading-copy">
             <h2 id="scan-title">صوّر كرت الإجابة</h2>
-            <p class="acc-desc">افتح الكاميرا أو اختر صورًا للتصحيح.</p>
+            <p class="acc-desc">افتح الكاميرا لتصوير كروت الإجابة.</p>
             <p class="acc-sum" id="sumScan">أدخل نموذج الإجابة أولًا</p>
           </div>
           <span class="acc-chev" aria-hidden="true"></span>
@@ -553,8 +556,25 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
           <span class="gate-icon" aria-hidden="true">↟</span>
           <span>أدخل نموذج الإجابة أولًا لبدء التصحيح.</span>
         </div>
-        <details class="adv">
-          <summary><span>إعدادات متقدمة</span></summary>
+        <div id="studentCameraHost" class="student-camera-host"></div>
+        <div id="cameraStage" class="camera-stage" data-mode="student" hidden>
+          <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
+          <canvas id="cameraFeed" aria-hidden="true"></canvas>
+          <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
+          <div id="cameraBadge" class="camera-badge"><span class="live-dot"></span><span id="cameraStatus">ابحث عن العلامات السوداء…</span></div>
+          <button id="captureNow" class="capture-button" type="button" aria-label="التقاط الصورة الآن"><span></span></button>
+        </div>
+        <div class="scan-actions">
+          <button id="cameraButton" class="button button-primary" type="button" disabled>
+            <span class="button-icon" aria-hidden="true">▣</span> تصوير الكروت
+          </button>
+          <button id="advancedSettingsToggle" class="button button-secondary advanced-toggle" type="button" aria-expanded="false" aria-controls="scanAdvancedSettings">
+            <span>إعدادات متقدمة</span><span class="advanced-toggle-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p id="autosaveStatus" class="autosave-status" role="status" aria-live="polite">التغييرات تحفظ تلقائيًا في سجل الاختبار المفتوح.</p>
+        <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
+        <details class="adv" id="scanAdvancedSettings">
           <div class="adv-body">
         <div class="camera-orientation">
           <div class="camera-setting">
@@ -592,25 +612,6 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <label class="bw-toggle" style="margin-top:0"><input id="skipBarcode" type="checkbox" /> <span>التصحيح بدون التحقق من الباركود</span></label>
           </div>
         </details>
-        <div id="studentCameraHost" class="student-camera-host"></div>
-        <div id="cameraStage" class="camera-stage" data-mode="student" hidden>
-          <video id="cameraVideo" autoplay muted playsinline aria-label="معاينة كاميرا تصوير ورقة الإجابة"></video>
-          <canvas id="cameraFeed" aria-hidden="true"></canvas>
-          <canvas id="cameraOverlay" class="camera-overlay" aria-hidden="true"></canvas>
-          <div id="cameraBadge" class="camera-badge"><span class="live-dot"></span><span id="cameraStatus">ابحث عن العلامات السوداء…</span></div>
-          <button id="captureNow" class="capture-button" type="button" aria-label="التقاط الصورة الآن"><span></span></button>
-        </div>
-        <div class="scan-actions">
-          <button id="cameraButton" class="button button-primary" type="button" disabled>
-            <span class="button-icon" aria-hidden="true">▣</span> تصوير الكروت
-          </button>
-          <label id="fileButton" class="button button-secondary is-disabled" aria-disabled="true">
-            <span class="button-icon upload-icon" aria-hidden="true">↑</span> اختر صورًا
-            <input id="imageInput" type="file" accept="image/*" multiple disabled aria-label="اختيار صور أوراق الإجابة" />
-          </label>
-        </div>
-        <p id="autosaveStatus" class="autosave-status" role="status" aria-live="polite">التغييرات تحفظ تلقائيًا في سجل الاختبار المفتوح.</p>
-        <div id="scanMessage" class="scan-message" role="status" aria-live="polite" hidden></div>
         </div></div></div>
       </section>
 
@@ -1764,6 +1765,7 @@ const answerKey = Array(formFormat.questionCount).fill(null);
 const results = [];
 let nextResultId = 1;
 let activeStream = null;
+let cameraStartToken = 0;
 let cameraMode = 'student';
 let cameraFrame = 0;
 let cameraTimer = 0;
@@ -1788,8 +1790,8 @@ const keyHintEl = document.getElementById('keyHint');
 const keyCameraButton = document.getElementById('keyCameraButton');
 const keyGateEl = document.getElementById('keyGate');
 const cameraButton = document.getElementById('cameraButton');
-const fileButton = document.getElementById('fileButton');
-const imageInput = document.getElementById('imageInput');
+const advancedSettingsToggle = document.getElementById('advancedSettingsToggle');
+const scanAdvancedSettings = document.getElementById('scanAdvancedSettings');
 const cameraStage = document.getElementById('cameraStage');
 const keyCameraHost = document.getElementById('keyCameraHost');
 const studentCameraHost = document.getElementById('studentCameraHost');
@@ -2008,9 +2010,6 @@ function updateKeyState(rerenderResults = true) {
   keyHintEl.classList.toggle('is-complete', complete);
   keyGateEl.hidden = complete;
   cameraButton.disabled = !currentExamId || busy || (!complete && !activeStream);
-  imageInput.disabled = !currentExamId || !complete || busy;
-  fileButton.classList.toggle('is-disabled', !currentExamId || !complete || busy);
-  fileButton.setAttribute('aria-disabled', String(!currentExamId || !complete || busy));
   if (typeof window.__accSync === 'function') window.__accSync(filled, complete);
   if (rerenderResults && results.length && complete) {
     results.forEach(result => {
@@ -2487,11 +2486,10 @@ function setBusy(value) {
   optionCountInput.disabled = value;
   downloadFormButton.disabled = value;
   cameraButton.disabled = value || answerKey.some(answer => answer === null);
-  imageInput.disabled = value || answerKey.some(answer => answer === null);
-  fileButton.classList.toggle('is-disabled', value || answerKey.some(answer => answer === null));
 }
 
 function stopCamera() {
+  cameraStartToken++;
   livePaused = false; needsNewSheet = false; liveOpen = null; liveEl.hidden = true;
   if (cameraFrame) cancelAnimationFrame(cameraFrame);
   cameraFrame = 0;
@@ -2536,17 +2534,21 @@ async function toggleCamera() {
   }
   hideMessage();
   if (!navigator.mediaDevices?.getUserMedia) {
-    showMessage('الكاميرا المباشرة غير متاحة في هذا المتصفح. اختر صورة من الجهاز بدلًا منها.', 'error');
+    showMessage('الكاميرا المباشرة غير متاحة في هذا المتصفح. جرّب متصفحًا يدعم الكاميرا.', 'error');
     return;
   }
+  const requestToken = ++cameraStartToken;
   try {
-    activeStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 0.75 } },
     });
+    if (requestToken !== cameraStartToken) { stream.getTracks().forEach(track => track.stop()); return; }
+    activeStream = stream;
     cameraVideo.srcObject = activeStream;
     cameraStage.hidden = false;
     await cameraVideo.play();
+    if (requestToken !== cameraStartToken) return;
     syncCameraOrientation();
     cameraButton.innerHTML = '<span class="button-icon" aria-hidden="true">×</span> إيقاف';
     cameraButton.classList.remove('button-primary');
@@ -2558,9 +2560,10 @@ async function toggleCamera() {
     cameraStatus.textContent = 'ابحث عن العلامات السوداء…';
     checkLiveFrame();
   } catch (error) {
+    if (requestToken !== cameraStartToken) return;
     stopCamera();
     const denied = error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
-    showMessage(denied ? 'لم يُسمح باستخدام الكاميرا. غيّر إذن الكاميرا أو اختر صورة من جهازك.' : 'تعذر فتح الكاميرا على هذا الجهاز. يمكنك اختيار صورة بدلًا منها.', 'error');
+    showMessage(denied ? 'لم يُسمح باستخدام الكاميرا. غيّر إذن الكاميرا من إعدادات المتصفح ثم حاول مجددًا.' : 'تعذر فتح الكاميرا على هذا الجهاز. أعد تحميل الصفحة أو جرّب جهازًا آخر.', 'error');
   }
 }
 
@@ -2800,7 +2803,7 @@ async function processSource(source, live = false) {
     results.unshift({ id: nextResultId++, answers, preview: result.preview, imageWidth: result.imageWidth, imageHeight: result.imageHeight, answerKey: scanAnswerKey, format: scanFormat, questions: result.questions, scanScale: result.scanScale });
     renderResults();
     scheduleAutoSave();
-    showMessage('اكتملت القراءة.', 'success');
+    hideMessage();
     if (live && activeStream) showLiveResult(results[0]);
     else resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
@@ -2810,21 +2813,6 @@ async function processSource(source, live = false) {
     setBusy(false);
     updateKeyState(false);
   }
-}
-
-async function processFiles(files) {
-  const imageFiles = files.filter(file => file.type.startsWith('image/'));
-  if (!imageFiles.length) {
-    showMessage('لم يتم العثور على ملف صورة مناسب.', 'error');
-    return;
-  }
-  if (imageFiles.length > 1) showMessage(`سيجري تصحيح ${arabicNumber.format(imageFiles.length)} صور بالتتابع.`, 'info');
-  let rejected = 0;
-  for (let index = 0; index < imageFiles.length; index++) {
-    if (index > 0) showMessage(`جاري تصحيح الصورة ${arabicNumber.format(index + 1)} من ${arabicNumber.format(imageFiles.length)}…`, 'info');
-    if (await processSource(imageFiles[index])) rejected++;
-  }
-  if (rejected && imageFiles.length > 1) showMessage(`رُفضت ${arabicNumber.format(rejected)} من ${arabicNumber.format(imageFiles.length)} صور بسبب الباركود.`, 'error');
 }
 
 function createAnswerCell(result, row, index, key) {
@@ -3111,6 +3099,11 @@ cameraButton.addEventListener('click', () => {
   studentCameraHost.append(cameraStage);
   toggleCamera();
 });
+advancedSettingsToggle.addEventListener('click', () => {
+  const open = !scanAdvancedSettings.open;
+  scanAdvancedSettings.open = open;
+  advancedSettingsToggle.setAttribute('aria-expanded', String(open));
+});
 questionCountInput.addEventListener('input', updateBuilderFormat);
 columnCountInput.addEventListener('change', updateBuilderFormat);
 optionCountInput.addEventListener('change', updateBuilderFormat);
@@ -3145,11 +3138,6 @@ captureNow.addEventListener('click', () => {
   clearTimeout(cameraTimer);
   autoTriggered = true;
   captureFromCamera();
-});
-imageInput.addEventListener('change', event => {
-  const files = [...(event.target.files || [])];
-  event.target.value = '';
-  processFiles(files);
 });
 document.getElementById('clearKey').addEventListener('click', () => {
   if (!currentExamId) { requestNewTestStart(); return; }
@@ -3843,6 +3831,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const panels = { form: $('accForm'), key: $('accKey'), scan: $('accScan') };
   const sums = { form: $('sumForm'), key: $('sumKey'), scan: $('sumScan') };
   const setOpen = (el, open) => {
+    if (el === panels.scan && !open) stopCamera();
     el.classList.toggle('is-open', open);
     const head = el.querySelector('.acc-head');
     head.setAttribute('aria-expanded', String(open));
@@ -3871,7 +3860,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     sums.key.classList.toggle('is-good', complete);
     panels.key.classList.toggle('is-done', complete);
     panels.scan.classList.toggle('is-locked', !complete);
-    sums.scan.textContent = complete ? 'جاهز — افتح الكاميرا أو اختر صورًا' : 'أدخل نموذج الإجابة أولًا';
+    sums.scan.textContent = complete ? 'جاهز — افتح الكاميرا للتصوير' : 'أدخل نموذج الإجابة أولًا';
     sums.scan.classList.toggle('is-good', complete);
     if (complete && !wasComplete) {
       // اكتمل المفتاح: اطوِ القسم ٢ وافتح ٣
