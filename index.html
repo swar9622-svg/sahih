@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#117463" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -2521,23 +2521,39 @@ async function createResultsPdf() {
   return new Blob(chunks, { type: 'application/pdf' });
 }
 
-let pdfViewportGuardUntil = 0;
+let pdfExportedOnce = false;
+const VIEWPORT_CONTENT = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
 function restoreViewportAfterPdf() {
-  const meta = document.querySelector('meta[name="viewport"]');
-  if (!meta) return;
-  const original = meta.getAttribute('content');
-  meta.setAttribute('content', 'width=device-width, initial-scale=1.0001, maximum-scale=1.0001, user-scalable=no, viewport-fit=cover');
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    meta.setAttribute('content', original);
+  const head = document.head;
+  const old = document.querySelector('meta[name="viewport"]');
+  const y = window.scrollY;
+  // نستبدل وسم العرض بوسم جديد ليعيد المتصفح حساب المقياس من الصفر.
+  const temp = document.createElement('meta');
+  temp.name = 'viewport';
+  temp.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no';
+  if (old) old.remove();
+  head.append(temp);
+  window.setTimeout(() => {
+    const fresh = document.createElement('meta');
+    fresh.name = 'viewport';
+    fresh.content = VIEWPORT_CONTENT;
+    temp.remove();
+    head.append(fresh);
     window.dispatchEvent(new Event('resize'));
-  }));
+    window.scrollTo(0, y);
+  }, 120);
 }
 function armPdfViewportGuard() {
-  pdfViewportGuardUntil = Date.now() + 15000;
-  [0, 400, 1500, 4000].forEach(ms => window.setTimeout(restoreViewportAfterPdf, ms));
+  pdfExportedOnce = true;
+  [300, 1200, 3000].forEach(ms => window.setTimeout(restoreViewportAfterPdf, ms));
 }
-['pageshow', 'focus'].forEach(name => window.addEventListener(name, () => { if (Date.now() < pdfViewportGuardUntil) restoreViewportAfterPdf(); }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() < pdfViewportGuardUntil) restoreViewportAfterPdf(); });
+function onReturnFromPdf() {
+  if (!pdfExportedOnce || document.hidden) return;
+  [0, 350, 1000].forEach(ms => window.setTimeout(restoreViewportAfterPdf, ms));
+}
+window.addEventListener('pageshow', onReturnFromPdf);
+window.addEventListener('focus', onReturnFromPdf);
+document.addEventListener('visibilitychange', onReturnFromPdf);
 async function exportResultsPdf() {
   if (!results.length) {
     showToast('لا توجد أوراق مصححة لتصديرها.');
