@@ -2524,6 +2524,8 @@ async function exportResultsPdf() {
     showToast('لا توجد أوراق مصححة لتصديرها.');
     return;
   }
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const pdfTab = !window.showSaveFilePicker && isAppleMobile ? window.open('about:blank', '_blank') : null;
   try {
     const blob = await createResultsPdf();
     const filename = `corrected-answers-${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -2539,13 +2541,19 @@ async function exportResultsPdf() {
       return;
     }
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    if (pdfTab && !pdfTab.closed) {
+      pdfTab.location.replace(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } else {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
     showToast('تم تنزيل ملف PDF تلقائيًا.');
   } catch (error) {
+    if (pdfTab && !pdfTab.closed) pdfTab.close();
     if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
   }
 }
