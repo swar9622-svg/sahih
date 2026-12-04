@@ -270,9 +270,13 @@ h1 em { color: var(--green); font-style: normal; }
 
 .key-grid[data-options="5"], .key-grid[data-options="6"] { column-count: 1; }
 @media (min-width: 760px) { .key-grid[data-options="5"], .key-grid[data-options="6"] { column-count: 3; } }
-.exam-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.exam-meta label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);flex:1 1 140px}
-.exam-meta input{min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.exam-meta{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.exam-meta > label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);flex:1 1 140px}
+.grade-option-line{display:flex;align-items:flex-end;gap:8px;flex:1 1 260px;min-width:260px}
+.grade-option-line > label:not(.grade-round-toggle){display:flex;flex:1 1 140px;min-width:140px;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
+.exam-meta input:not([type="checkbox"]){min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.grade-round-toggle{display:flex;flex:0 0 auto;align-items:center;gap:7px;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;color:var(--muted);background:#fff;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.grade-round-toggle input{width:17px;height:17px;flex:0 0 17px;min-height:0;margin:0;padding:0;border:0;accent-color:var(--green)}
 .live-result{position:fixed;inset:0;z-index:30;background:#0b1512ec;display:grid;place-items:center;padding:14px;overflow:auto;cursor:pointer}
 .live-card{width:min(100%,460px);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:16px;cursor:default}
 .live-top{display:flex;align-items:center;gap:14px}
@@ -518,7 +522,10 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
         <div id="answerKey" class="key-grid" role="group" aria-label="مفتاح الإجابة، 14 سؤالًا"></div>
         <div class="exam-meta">
           <label>عنوان الاختبار (يظهر في PDF)<input id="examTitle" type="text" maxlength="80" placeholder="مثال: اختبار الفصل الأول" /></label>
-          <label>الدرجة الكاملة للاختبار<input id="examMax" type="number" min="1" max="1000" step="0.5" inputmode="decimal" placeholder="افتراضي: عدد الأسئلة" /></label>
+          <div class="grade-option-line">
+            <label for="examMax">الدرجة الكاملة للاختبار<input id="examMax" type="number" min="1" max="1000" step="0.5" inputmode="decimal" placeholder="افتراضي: عدد الأسئلة" /></label>
+            <label class="grade-round-toggle" for="roundGradeUp"><input id="roundGradeUp" type="checkbox" /><span>جبر الدرجة</span></label>
+          </div>
         </div>
         <div class="key-footer">
           <span id="keyHint" class="key-hint" hidden>المفتاح مكتمل — جاهز للتصحيح.</span>
@@ -1737,6 +1744,7 @@ function optionLabel(index) {
 
 const letters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
 const arabicNumber = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+const scoreTenthNumber = new Intl.NumberFormat('ar-EG', { useGrouping: false, minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const initialTemplate = loadAnswerTemplate();
 const initialTemplateIsCurrent = initialTemplate?.layoutVersion === LAYOUT_VERSION;
 let formFormat = { questionCount: initialTemplate?.questionCount || 14, columns: initialTemplate?.columns || 2, optionCount: initialTemplate?.optionCount || 4, dynamic: true, code: initialTemplateIsCurrent ? initialTemplate.code : createUniqueDesignCode() };
@@ -1800,6 +1808,7 @@ const resultsList = document.getElementById('resultsList');
 const sensitivityEl = document.getElementById('sensitivity');
 const examTitleEl = document.getElementById('examTitle');
 const examMaxEl = document.getElementById('examMax');
+const roundGradeUpEl = document.getElementById('roundGradeUp');
 const liveEl = document.getElementById('liveResult');
 const liveCard = document.getElementById('liveCard');
 const toastEl = document.getElementById('toast');
@@ -1811,10 +1820,17 @@ const builderHint = document.getElementById('builderHint');
 const downloadFormButton = document.getElementById('downloadForm');
 const printResultsButton = document.getElementById('printResults');
 
+function formatScore(value) {
+  return roundGradeUpEl.checked ? arabicNumber.format(value) : scoreTenthNumber.format(value);
+}
 function scoreOf(grade) {
   const m = Number(examMaxEl.value);
   const max = m > 0 ? m : grade.total;
-  return { value: Math.round(grade.correct / Math.max(1, grade.total) * max * 100) / 100, max };
+  const raw = grade.correct / Math.max(1, grade.total) * max;
+  const value = roundGradeUpEl.checked
+    ? Math.ceil(raw - Number.EPSILON * Math.max(1, Math.abs(raw)))
+    : Math.round((raw + Number.EPSILON) * 10) / 10;
+  return { value, max };
 }
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 async function annotateResult(result) {
@@ -1870,7 +1886,7 @@ async function composePdfPage(result) {
   g.fillStyle = '#0b5d50'; g.font = 'bold 30px Tahoma, Arial, sans-serif';
   g.fillText(`صحيح ${arabicNumber.format(grade.correct)}  ·  خطأ ${arabicNumber.format(grade.wrong)}  ·  فارغ ${arabicNumber.format(grade.blank)}` + (grade.review ? `  ·  مراجعة ${arabicNumber.format(grade.review)}` : ''), W - 50, 172);
   g.textAlign = 'center'; g.fillStyle = '#117463'; g.font = 'bold 96px Tahoma, Arial, sans-serif';
-  g.fillText(`${arabicNumber.format(sc.value)} / ${arabicNumber.format(sc.max)}`, 230, 85);
+  g.fillText(`${formatScore(sc.value)} / ${arabicNumber.format(sc.max)}`, 230, 85);
   g.fillStyle = '#6d7872'; g.font = '26px Tahoma, Arial, sans-serif'; g.fillText('درجة الطالب', 230, 170);
   const ann = await annotateResult(result);
   const maxW = W - 70, maxH = H - 270;
@@ -1892,7 +1908,7 @@ function applyManual(result, q, value) {
 async function renderLive() {
   const r = liveOpen; if (!r) return;
   const grade = gradeAnswers(r.answers, r.answerKey), sc = scoreOf(grade);
-  liveCard.innerHTML = `<div class="live-top"><div class="live-score">${arabicNumber.format(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
+  liveCard.innerHTML = `<div class="live-top"><div class="live-score">${formatScore(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
   const img = document.createElement('img'); img.className = 'live-img'; img.alt = 'الورقة بعد التصحيح';
   liveCard.append(img);
   if (grade.review) {
@@ -1940,6 +1956,7 @@ function closeLive() {
 }
 liveEl.addEventListener('click', e => { if (!e.target.closest('select, button, .answer-review')) closeLive(); });
 examMaxEl.addEventListener('input', () => { renderResults(); if (liveOpen) renderLive(); scheduleAutoSave(); });
+roundGradeUpEl.addEventListener('change', () => { renderResults(); if (liveOpen) renderLive(); scheduleAutoSave(); });
 examTitleEl.addEventListener('input', scheduleAutoSave);
 function renderKey() {
   answerKeyEl.innerHTML = '';
@@ -2904,7 +2921,7 @@ function renderResults() {
     const score = document.createElement('div');
     score.className = 'score-wrap';
     score.style.setProperty('--score-angle', `${(grade.correct / Math.max(1, grade.total)) * 360}deg`);
-    score.innerHTML = `<span class="score-main">${arabicNumber.format(sc.value)}</span><span class="score-denom">من ${arabicNumber.format(sc.max)}</span>`;
+    score.innerHTML = `<span class="score-main">${formatScore(sc.value)}</span><span class="score-denom">من ${arabicNumber.format(sc.max)}</span>`;
     const copy = document.createElement('div');
     copy.className = 'result-copy';
     const title = document.createElement('h3');
@@ -3028,7 +3045,7 @@ function updateAvg() {
   if (!results.length) { el.textContent = ''; return; }
   const v = results.map(r => scoreOf(gradeAnswers(r.answers, r.answerKey)));
   const avg = v.reduce((a, b) => a + b.value, 0) / v.length;
-  el.textContent = `المتوسط: ${arabicNumber.format(Math.round(avg * 10) / 10)} من ${arabicNumber.format(v[0].max)} · الأعلى ${arabicNumber.format(Math.max(...v.map(x => x.value)))} · الأدنى ${arabicNumber.format(Math.min(...v.map(x => x.value)))}`;
+  el.textContent = `المتوسط: ${scoreTenthNumber.format(Math.round(avg * 10) / 10)} من ${arabicNumber.format(v[0].max)} · الأعلى ${formatScore(Math.max(...v.map(x => x.value)))} · الأدنى ${formatScore(Math.min(...v.map(x => x.value)))}`;
 }
 answerKeyEl.addEventListener('keydown', event => {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -3428,7 +3445,7 @@ function examSnapshot(name) {
   return JSON.parse(JSON.stringify({
     type: 'sahih-exam', version: 1, name, savedAt: Date.now(),
     examTitle: examTitleEl.value, examMax: examMaxEl.value,
-    options: { cameraOrientation: cameraOrientation.value, sensitivity: sensitivityEl.value, captureAccuracy: captureAccuracy.value, bwProcessing: document.getElementById('bwProcessing').checked, whitePaper: document.getElementById('whitePaper').checked, autoPickDarkest: document.getElementById('autoPickDarkest').checked, autoPickMax: document.getElementById('autoPickMax').checked, skipBarcode: document.getElementById('skipBarcode').checked },
+    options: { cameraOrientation: cameraOrientation.value, sensitivity: sensitivityEl.value, captureAccuracy: captureAccuracy.value, bwProcessing: document.getElementById('bwProcessing').checked, whitePaper: document.getElementById('whitePaper').checked, autoPickDarkest: document.getElementById('autoPickDarkest').checked, autoPickMax: document.getElementById('autoPickMax').checked, skipBarcode: document.getElementById('skipBarcode').checked, roundGradeUp: roundGradeUpEl.checked },
     format: formFormat, answerKey,
     template: activeTemplate ? JSON.stringify(activeTemplate) : null,
     nextResultId, results,
@@ -3484,6 +3501,7 @@ function resetWorkingTest({ clearTitle = true } = {}) {
   nextResultId = 1;
   if (clearTitle) examTitleEl.value = '';
   examMaxEl.value = '';
+  roundGradeUpEl.checked = false;
   renderKey();
   renderResults();
   hideMessage();
@@ -3616,6 +3634,7 @@ async function restoreExam(data) {
   examTitleEl.value = data.examTitle || '';
   examMaxEl.value = data.examMax ?? '';
   const opt = data.options || {};
+  roundGradeUpEl.checked = opt.roundGradeUp === true;
   const setSelect = (el, v) => { if (v !== undefined && [...el.options].some(o => o.value === v)) el.value = v; };
   cameraOrientation.value = 'portrait';
   sensitivityEl.value = 'balanced';
