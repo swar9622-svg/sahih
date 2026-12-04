@@ -2523,25 +2523,42 @@ async function createResultsPdf() {
 
 let pdfExportedOnce = false;
 const VIEWPORT_CONTENT = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+const baseInnerWidth = {};
+const orientKey = () => (window.innerWidth > window.innerHeight ? 'l' : 'p');
+baseInnerWidth[orientKey()] = window.innerWidth;
+window.addEventListener('orientationchange', () => window.setTimeout(() => { if (!pdfExportedOnce || !(orientKey() in baseInnerWidth)) baseInnerWidth[orientKey()] = window.innerWidth; }, 400));
+let viewportRestoring = false;
 function restoreViewportAfterPdf() {
+  if (viewportRestoring) return;
+  viewportRestoring = true;
   const head = document.head;
-  const old = document.querySelector('meta[name="viewport"]');
   const y = window.scrollY;
-  // نستبدل وسم العرض بوسم جديد ليعيد المتصفح حساب المقياس من الصفر.
-  const temp = document.createElement('meta');
-  temp.name = 'viewport';
-  temp.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no';
+  const old = document.querySelector('meta[name="viewport"]');
+  const steps = [
+    'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no',
+    'width=' + (window.screen.width + 1) + ', initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no',
+  ];
+  const setMeta = content => {
+    document.querySelectorAll('meta[name="viewport"]').forEach(m => m.remove());
+    const m = document.createElement('meta');
+    m.name = 'viewport'; m.content = content;
+    head.append(m);
+  };
   if (old) old.remove();
-  head.append(temp);
+  setMeta(steps[1]);
+  window.setTimeout(() => setMeta(steps[0]), 100);
   window.setTimeout(() => {
-    const fresh = document.createElement('meta');
-    fresh.name = 'viewport';
-    fresh.content = VIEWPORT_CONTENT;
-    temp.remove();
-    head.append(fresh);
+    setMeta(VIEWPORT_CONTENT);
     window.dispatchEvent(new Event('resize'));
     window.scrollTo(0, y);
-  }, 120);
+    viewportRestoring = false;
+  }, 250);
+}
+function viewportLooksWrong() {
+  const vv = window.visualViewport;
+  if (vv && Math.abs(vv.scale - 1) > 0.005) return true;
+  const base = baseInnerWidth[orientKey()];
+  return !!base && Math.abs(window.innerWidth - base) > 1;
 }
 function armPdfViewportGuard() {
   pdfExportedOnce = true;
@@ -2554,6 +2571,10 @@ function onReturnFromPdf() {
 window.addEventListener('pageshow', onReturnFromPdf);
 window.addEventListener('focus', onReturnFromPdf);
 document.addEventListener('visibilitychange', onReturnFromPdf);
+// عارض PDF في تطبيق الشاشة الرئيسية قد لا يطلق أحداث العودة، لذلك نراقب المقياس بعد أول تصدير.
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (pdfExportedOnce && viewportLooksWrong()) restoreViewportAfterPdf(); });
+window.setInterval(() => { if (pdfExportedOnce && !viewportRestoring && viewportLooksWrong()) restoreViewportAfterPdf(); }, 600);
+document.addEventListener('touchstart', () => { if (pdfExportedOnce && viewportLooksWrong()) restoreViewportAfterPdf(); }, { passive: true });
 async function exportResultsPdf() {
   if (!results.length) {
     showToast('لا توجد أوراق مصححة لتصديرها.');
