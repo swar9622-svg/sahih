@@ -367,7 +367,8 @@ h1 em { color: var(--green); font-style: normal; }
 .grade-name-image { display: block; width: 100%; height: auto; max-height: none; aspect-ratio: 73 / 10; object-fit: contain; background: #fff; }
 .grade-name-fallback { color: var(--muted); font-size: 11px; }
 .grade-sheet-score { display: flex; align-items: baseline; justify-content: center; gap: 4px; direction: rtl; white-space: nowrap; }
-.grade-sheet-score strong { display: inline; color: var(--green-dark); font-size: 18px; font-weight: 820; }
+.grade-sheet-score strong { display: inline; color: var(--green-dark); font-size: 21px; font-weight: 820; }
+.grade-sheet-score .grade-sheet-slash { display: inline-block; color: var(--muted); font-size: 13px; line-height: 1; direction: ltr; unicode-bidi: isolate; }
 .grade-sheet-score small { display: inline; margin: 0; color: var(--muted); font-size: 10px; direction: ltr; unicode-bidi: isolate; }
 .grade-sheet-actions { margin-top: 12px; }
 .grade-sheet-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
@@ -3373,10 +3374,13 @@ function openGradeSheet(){
     const grade=scoreOf(gradeAnswers(result.answers,result.answerKey));
     const scoreText=document.createElement('strong');
     scoreText.textContent=formatScore(grade.value);
+    const slash=document.createElement('span');
+    slash.className='grade-sheet-slash';
+    slash.textContent='/';
     const denominator=document.createElement('small');
-    denominator.textContent=`/${arabicNumber.format(grade.max)}`;
+    denominator.textContent=arabicNumber.format(grade.max);
     scoreCell.setAttribute('aria-label',`الدرجة ${formatScore(grade.value)} من ${arabicNumber.format(grade.max)}`);
-    scoreCell.append(scoreText,denominator);
+    scoreCell.append(scoreText,slash,denominator);
     tr.append(nameCell,scoreCell);
     gradeSheetBody.append(tr);
     imageTasks.push(createNameStripDataUrl(result.preview).then(src=>{nameImage.src=src;}).catch(()=>{
@@ -3455,13 +3459,15 @@ async function composeGradeSheetPages(){
         g.fillStyle='#6d7872'; g.font=`22px ${FONT}`; g.direction='rtl'; g.textAlign='center';
         g.fillText('صورة الاسم غير متوفرة',M+GRADE_W+NAME_W/2,rowY+ROW/2);
       }
-      const center=M+GRADE_W/2,main=formatScore(grade.value),denom=`/${arabicNumber.format(grade.max)}`;
-      g.direction='ltr'; g.textAlign='left'; g.font=`26px ${FONT}`;
+      const center=M+GRADE_W/2,main=formatScore(grade.value),denom=arabicNumber.format(grade.max),slash='/';
+      g.direction='ltr'; g.textAlign='left'; g.font=`30px ${FONT}`;
       const denomW=g.measureText(denom).width;
-      g.font=`bold 48px ${FONT}`; const mainW=g.measureText(main).width;
-      const startX=center-(mainW+10+denomW)/2;
-      g.fillStyle='#6d7872'; g.font=`26px ${FONT}`; g.fillText(denom,startX,rowY+ROW/2);
-      g.fillStyle='#0b5d50'; g.font=`bold 48px ${FONT}`; g.fillText(main,startX+denomW+10,rowY+ROW/2);
+      g.font=`26px ${FONT}`; const slashW=g.measureText(slash).width;
+      g.font=`bold 64px ${FONT}`; const mainW=g.measureText(main).width;
+      const gap=9,totalW=denomW+gap+slashW+gap+mainW,startX=center-totalW/2;
+      g.fillStyle='#6d7872'; g.font=`30px ${FONT}`; g.fillText(denom,startX,rowY+ROW/2);
+      g.fillStyle='#6d7872'; g.font=`26px ${FONT}`; g.fillText(slash,startX+denomW+gap,rowY+ROW/2);
+      g.fillStyle='#0b5d50'; g.font=`bold 64px ${FONT}`; g.fillText(main,startX+denomW+gap+slashW+gap,rowY+ROW/2);
       g.direction='rtl';
       index++; y+=ROW;
     }
