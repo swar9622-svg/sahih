@@ -2584,9 +2584,9 @@ function presentPdf(blob, filename) {
     view.style.cssText = 'position:fixed;inset:0;z-index:310;display:flex;flex-direction:column;background:#2b3430;';
     const bar = document.createElement('div');
     bar.style.cssText = 'display:flex;gap:10px;justify-content:center;padding:10px 12px calc(10px) 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--surface,#fff);';
-    const back = mkBtn('إغلاق المعاينة', false); back.style.flex = '1';
+    const back = mkBtn('إغلاق', false); back.style.flex = '1';
     const save2 = mkBtn('حفظ / مشاركة', true); save2.style.flex = '1';
-    back.addEventListener('click', () => view.remove());
+    back.addEventListener('click', close);
     save2.addEventListener('click', share);
     bar.append(back, save2);
     const scroller = document.createElement('div');
@@ -2603,11 +2603,11 @@ function presentPdf(blob, filename) {
     view.append(bar, scroller);
     overlay.append(view);
   });
-  box.append(msg);
-  if (previews.length) box.append(previewBtn);
-  box.append(saveBtn, closeBtn);
+  box.append(msg, saveBtn, closeBtn);
   overlay.append(box);
   document.body.append(overlay);
+  // تظهر المعاينة مباشرة؛ ومنها يمكن الحفظ أو المشاركة.
+  if (previews.length) previewBtn.click();
 }
 async function exportResultsPdf() {
   if (!results.length) {
