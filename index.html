@@ -2048,7 +2048,8 @@ async function renderLive() {
   });
   actions.append(keepButton, retakeButton);
   liveCard.append(actions);
-  annotateResult(r).then(c => { img.src = c.toDataURL('image/jpeg', 0.8); }).catch(() => {});
+  // نعرض لوحة الرسم نفسها مباشرة بدل ترميزها إلى JPEG ثم فك ترميزها، فتظهر الصورة أسرع.
+  annotateResult(r).then(c => { c.className = 'live-img'; c.style.aspectRatio = ''; img.replaceWith(c); }).catch(() => {});
 }
 function showLiveResult(result) { liveOpen = result; liveEl.hidden = false; renderLive(); }
 function closeLive() {
