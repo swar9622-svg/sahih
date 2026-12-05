@@ -2009,7 +2009,8 @@ async function renderLive() {
   const r = liveOpen; if (!r) return;
   const grade = gradeAnswers(r.answers, r.answerKey), sc = scoreOf(grade);
   liveCard.innerHTML = `<div class="live-top"><div class="live-score">${formatScore(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
-  const img = document.createElement('img'); img.className = 'live-img'; img.alt = 'الورقة بعد التصحيح';
+  const img = document.createElement('img'); img.className = 'live-img'; img.alt = '';
+  if (r.imageWidth && r.imageHeight) img.style.aspectRatio = `${r.imageWidth} / ${r.imageHeight}`;
   liveCard.append(img);
   if (grade.review) {
     const list = createReviewGrid(r);
