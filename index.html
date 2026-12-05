@@ -501,11 +501,13 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 #advancedSettingsToggle[aria-expanded="true"] .advanced-toggle-icon { transform: translateY(2px) rotate(225deg); }
 
 /* معاينة PDF داخل التطبيق لتجنب الانتقال إلى عارض iOS الخارجي */
-.pdf-preview-overlay{position:fixed;inset:0;z-index:10000;background:#101714;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
-.pdf-preview-toolbar{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#fff;color:#202a27;}
-.pdf-preview-title{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pdf-preview-close{border:0;border-radius:10px;background:#117463;color:#fff;font:inherit;font-weight:750;padding:10px 16px;min-width:76px;cursor:pointer;}
-.pdf-preview-frame{border:0;display:block;flex:1;width:100%;min-height:0;background:#e8e8e8;}
+.pdf-preview-overlay{position:fixed;inset:0;z-index:10000;background:#e8e8e8;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box;}
+.pdf-preview-toolbar{flex:0 0 auto;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px 9px;background:#fff;color:#202a27;box-shadow:0 1px 5px #0002;}
+.pdf-preview-title{font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
+.pdf-preview-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
+.pdf-preview-action,.pdf-preview-close{border:0;border-radius:9px;background:#117463;color:#fff;font:inherit;font-size:12px;font-weight:750;padding:9px 10px;min-height:38px;white-space:nowrap;cursor:pointer;}
+.pdf-preview-action{background:#e8f2ee;color:#075d50;}
+.pdf-preview-frame{border:0;display:block;flex:1 1 auto;width:100%;height:0;min-height:0;background:#e8e8e8;}
 
 </style>
 </head>
@@ -2496,9 +2498,12 @@ async function createResultsPdf() {
     const composed = await composePdfPage(result);
     const imageObject = addObject({ dict: `<< /Type /XObject /Subtype /Image /Width ${composed.width} /Height ${composed.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${composed.bytes.length} >>`, bytes: composed.bytes });
     // مقياس PDF نقطتان لكل بكسل؛ النسبة تبقى مطابقة تمامًا للصورة الأصلية.
-    const pageWidth = composed.width / 2;
-    const pageHeight = composed.height / 2;
-    const pageBytes = new TextEncoder().encode(`q ${pageWidth} 0 0 ${pageHeight} 0 0 cm /Im${index + 1} Do Q`);
+    const landscape = composed.width > composed.height;
+    const pageWidth = landscape ? 842 : 595, pageHeight = landscape ? 595 : 842;
+    const scale = Math.min(pageWidth / composed.width, pageHeight / composed.height);
+    const drawWidth = composed.width * scale, drawHeight = composed.height * scale;
+    const x = (pageWidth - drawWidth) / 2, y = (pageHeight - drawHeight) / 2;
+    const pageBytes = new TextEncoder().encode(`q ${drawWidth} 0 0 ${drawHeight} ${x} ${y} cm /Im${index + 1} Do Q`);
     const contentObject = addObject({ dict: `<< /Length ${pageBytes.length} >>`, bytes: pageBytes });
     const pageObject = addObject(null);
     pageRefs.push({ pageObject, imageObject, contentObject, imageName: `Im${index + 1}`, pageWidth, pageHeight });
@@ -3284,10 +3289,17 @@ const clearResultsConfirmButton = document.getElementById('clearResultsConfirm')
 const clearResultsButton = document.getElementById('clearResults');
 let modalPageScrollY = 0;
 
-// تعرض ملفات PDF داخل نافذة من التطبيق نفسه، فلا نغادر صفحة الاختبار.
+// معاينة PDF داخل التطبيق مع أدوات حفظ ومشاركة متوافقة مع iOS.
 let activePdfPreviewUrl = null;
+let activePdfPreviewBlob = null;
+let activePdfPreviewName = 'document.pdf';
+function safePdfName(title) {
+  return (String(title || 'document').replace(/\s*PDF\s*/gi, '').replace(/[\\/:*?"<>|]/g, '-').trim() || 'document') + '.pdf';
+}
 function showPdfPreview(blob, title) {
   closePdfPreview();
+  activePdfPreviewBlob = blob;
+  activePdfPreviewName = safePdfName(title);
   const url = URL.createObjectURL(blob);
   activePdfPreviewUrl = url;
   const overlay = document.createElement('section');
@@ -3300,20 +3312,48 @@ function showPdfPreview(blob, title) {
   const heading = document.createElement('div');
   heading.className = 'pdf-preview-title';
   heading.textContent = title;
+  const actions = document.createElement('div');
+  actions.className = 'pdf-preview-actions';
+  const save = document.createElement('button');
+  save.className = 'pdf-preview-action'; save.type = 'button'; save.textContent = 'حفظ';
+  save.addEventListener('click', saveActivePdf);
+  const share = document.createElement('button');
+  share.className = 'pdf-preview-action'; share.type = 'button'; share.textContent = 'مشاركة';
+  share.addEventListener('click', shareActivePdf);
   const close = document.createElement('button');
-  close.className = 'pdf-preview-close';
-  close.type = 'button';
-  close.textContent = 'إغلاق';
+  close.className = 'pdf-preview-close'; close.type = 'button'; close.textContent = 'إغلاق';
   close.addEventListener('click', closePdfPreview);
-  toolbar.append(heading, close);
+  actions.append(save, share, close);
+  toolbar.append(heading, actions);
   const frame = document.createElement('iframe');
-  frame.className = 'pdf-preview-frame';
-  frame.title = title;
+  frame.className = 'pdf-preview-frame'; frame.title = title;
   frame.setAttribute('loading', 'eager');
-  frame.src = url + '#toolbar=1&navpanes=0';
+  frame.src = url + '#view=FitH&toolbar=0&navpanes=0';
   overlay.append(toolbar, frame);
   document.body.appendChild(overlay);
   document.addEventListener('keydown', handlePdfPreviewEscape);
+}
+async function shareActivePdf() {
+  if (!activePdfPreviewBlob) return;
+  try {
+    const file = new File([activePdfPreviewBlob], activePdfPreviewName, { type: 'application/pdf' });
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      await navigator.share({ files: [file], title: activePdfPreviewName });
+    } else {
+      saveActivePdf();
+      showToast('تم تجهيز الملف للحفظ.');
+    }
+  } catch (error) {
+    if (error && error.name !== 'AbortError') showToast('تعذرت المشاركة من هذا الجهاز. استخدم زر حفظ.');
+  }
+}
+function saveActivePdf() {
+  if (!activePdfPreviewBlob) return;
+  const url = URL.createObjectURL(activePdfPreviewBlob);
+  const link = document.createElement('a');
+  link.href = url; link.download = activePdfPreviewName; link.rel = 'noopener';
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 function handlePdfPreviewEscape(event) {
   if (event.key === 'Escape') closePdfPreview();
@@ -3326,10 +3366,8 @@ function closePdfPreview() {
     overlay.remove();
   }
   document.removeEventListener('keydown', handlePdfPreviewEscape);
-  if (activePdfPreviewUrl) {
-    URL.revokeObjectURL(activePdfPreviewUrl);
-    activePdfPreviewUrl = null;
-  }
+  if (activePdfPreviewUrl) { URL.revokeObjectURL(activePdfPreviewUrl); activePdfPreviewUrl = null; }
+  activePdfPreviewBlob = null;
 }
 function lockModalBackground() {
   modalPageScrollY = window.scrollY;
@@ -3546,8 +3584,9 @@ async function createGradeSheetPdf(){
     const binary=atob(canvas.toDataURL('image/jpeg',0.94).split(',')[1]),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
     const imageObject=addObject({dict:`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`,bytes});
-    const pw=canvas.width/2,ph=canvas.height/2;
-    const contentBytes=new TextEncoder().encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im${index+1} Do Q`);
+    const pw=595,ph=842,scale=Math.min(pw/canvas.width,ph/canvas.height);
+    const dw=canvas.width*scale,dh=canvas.height*scale,x=(pw-dw)/2,y=(ph-dh)/2;
+    const contentBytes=new TextEncoder().encode(`q ${dw} 0 0 ${dh} ${x} ${y} cm /Im${index+1} Do Q`);
     const contentObject=addObject({dict:`<< /Length ${contentBytes.length} >>`,bytes:contentBytes});
     const pageObject=addObject(null);
     refs.push({pageObject,imageObject,contentObject,name:`Im${index+1}`,pw,ph});
@@ -3698,8 +3737,9 @@ async function createAnalysisPdf(a) {
     const b = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]), bytes = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
     const imageObject = addObject({ dict: `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes });
-    const pw = c.width / 2, ph = c.height / 2;
-    const pageBytes = new TextEncoder().encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im${index + 1} Do Q`);
+    const pw = 595, ph = 842, scale = Math.min(pw / c.width, ph / c.height);
+    const dw = c.width * scale, dh = c.height * scale, x = (pw - dw) / 2, y = (ph - dh) / 2;
+    const pageBytes = new TextEncoder().encode(`q ${dw} 0 0 ${dh} ${x} ${y} cm /Im${index + 1} Do Q`);
     const contentObject = addObject({ dict: `<< /Length ${pageBytes.length} >>`, bytes: pageBytes });
     const pageObject = addObject(null);
     refs.push({ pageObject, imageObject, contentObject, name: `Im${index + 1}`, pw, ph });
