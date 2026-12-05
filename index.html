@@ -499,6 +499,14 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .advanced-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .advanced-toggle-icon { flex: 0 0 7px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
 #advancedSettingsToggle[aria-expanded="true"] .advanced-toggle-icon { transform: translateY(2px) rotate(225deg); }
+
+/* معاينة PDF داخل التطبيق لتجنب الانتقال إلى عارض iOS الخارجي */
+.pdf-preview-overlay{position:fixed;inset:0;z-index:10000;background:#101714;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
+.pdf-preview-toolbar{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#fff;color:#202a27;}
+.pdf-preview-title{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pdf-preview-close{border:0;border-radius:10px;background:#117463;color:#fff;font:inherit;font-weight:750;padding:10px 16px;min-width:76px;cursor:pointer;}
+.pdf-preview-frame{border:0;display:block;flex:1;width:100%;min-height:0;background:#e8e8e8;}
+
 </style>
 </head>
 <body>
@@ -2533,30 +2541,11 @@ async function exportResultsPdf() {
     showToast('لا توجد أوراق مصححة لتصديرها.');
     return;
   }
-  armPdfReturnRecovery();
   try {
     const blob = await createResultsPdf();
-    const filename = `corrected-answers-${new Date().toISOString().slice(0, 10)}.pdf`;
-    if (window.showSaveFilePicker) {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: filename,
-        types: [{ description: 'ملف PDF', accept: { 'application/pdf': ['.pdf'] } }],
-      });
-      const writable = await handle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      showToast('تم حفظ ملف PDF بنجاح.');
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('تم تنزيل ملف PDF تلقائيًا.');
+    showPdfPreview(blob, 'ملف الأوراق المصححة PDF');
   } catch (error) {
-    if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
+    showToast('تعذر إنشاء ملف PDF. حاول مرة أخرى.');
   }
 }
 
@@ -3295,49 +3284,53 @@ const clearResultsConfirmButton = document.getElementById('clearResultsConfirm')
 const clearResultsButton = document.getElementById('clearResults');
 let modalPageScrollY = 0;
 
-// استعادة مقياس عرض الصفحة بعد الرجوع من عارض PDF في iOS/Safari.
-let pdfReturnPending = false;
-let pdfPageWasHidden = false;
-let pdfRecoveryTimer = 0;
-function armPdfReturnRecovery() {
-  pdfReturnPending = true;
-  pdfPageWasHidden = false;
-  window.clearTimeout(pdfRecoveryTimer);
-  pdfRecoveryTimer = window.setTimeout(() => {
-    pdfReturnPending = false;
-    pdfPageWasHidden = false;
-  }, 120000);
+// تعرض ملفات PDF داخل نافذة من التطبيق نفسه، فلا نغادر صفحة الاختبار.
+let activePdfPreviewUrl = null;
+function showPdfPreview(blob, title) {
+  closePdfPreview();
+  const url = URL.createObjectURL(blob);
+  activePdfPreviewUrl = url;
+  const overlay = document.createElement('section');
+  overlay.className = 'pdf-preview-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', title);
+  const toolbar = document.createElement('div');
+  toolbar.className = 'pdf-preview-toolbar';
+  const heading = document.createElement('div');
+  heading.className = 'pdf-preview-title';
+  heading.textContent = title;
+  const close = document.createElement('button');
+  close.className = 'pdf-preview-close';
+  close.type = 'button';
+  close.textContent = 'إغلاق';
+  close.addEventListener('click', closePdfPreview);
+  toolbar.append(heading, close);
+  const frame = document.createElement('iframe');
+  frame.className = 'pdf-preview-frame';
+  frame.title = title;
+  frame.setAttribute('loading', 'eager');
+  frame.src = url + '#toolbar=1&navpanes=0';
+  overlay.append(toolbar, frame);
+  document.body.appendChild(overlay);
+  document.addEventListener('keydown', handlePdfPreviewEscape);
 }
-function recoverViewportAfterPdf() {
-  if (!pdfReturnPending) return;
-  pdfReturnPending = false;
-  pdfPageWasHidden = false;
-  window.clearTimeout(pdfRecoveryTimer);
-  const viewport = document.querySelector('meta[name="viewport"]');
-  const canonicalViewport = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
-  if (viewport) {
-    viewport.setAttribute('content', 'width=device-width, initial-scale=1');
-    requestAnimationFrame(() => {
-      viewport.setAttribute('content', canonicalViewport);
-      document.documentElement.style.webkitTextSizeAdjust = '100%';
-      document.documentElement.style.textSizeAdjust = '100%';
-      window.dispatchEvent(new Event('resize'));
-    });
+function handlePdfPreviewEscape(event) {
+  if (event.key === 'Escape') closePdfPreview();
+}
+function closePdfPreview() {
+  const overlay = document.querySelector('.pdf-preview-overlay');
+  if (overlay) {
+    const frame = overlay.querySelector('iframe');
+    if (frame) frame.src = 'about:blank';
+    overlay.remove();
+  }
+  document.removeEventListener('keydown', handlePdfPreviewEscape);
+  if (activePdfPreviewUrl) {
+    URL.revokeObjectURL(activePdfPreviewUrl);
+    activePdfPreviewUrl = null;
   }
 }
-document.addEventListener('visibilitychange', () => {
-  if (!pdfReturnPending) return;
-  if (document.visibilityState === 'hidden') pdfPageWasHidden = true;
-  else if (pdfPageWasHidden) requestAnimationFrame(() => setTimeout(recoverViewportAfterPdf, 80));
-});
-window.addEventListener('focus', () => {
-  if (pdfReturnPending && (pdfPageWasHidden || document.visibilityState === 'visible')) {
-    setTimeout(recoverViewportAfterPdf, 120);
-  }
-});
-window.addEventListener('pageshow', () => {
-  if (pdfReturnPending) setTimeout(recoverViewportAfterPdf, 120);
-});
 function lockModalBackground() {
   modalPageScrollY = window.scrollY;
   document.body.style.setProperty('--modal-scroll-top', `-${modalPageScrollY}px`);
@@ -3585,26 +3578,16 @@ async function createGradeSheetPdf(){
 }
 async function exportGradeSheetPdf(){
   if(!results.length){showToast('لا توجد أوراق مصححة لتصديرها.');return;}
-  armPdfReturnRecovery();
   const originalText=gradeSheetPrintButton.textContent;
   gradeSheetPrintButton.disabled=true; gradeSheetPrintButton.textContent='جارٍ تجهيز PDF…';
   gradeSheetStatus.textContent='جارٍ إنشاء ملف PDF لكشف الدرجات…'; gradeSheetStatus.hidden=false;
   try{
     const blob=await createGradeSheetPdf();
-    const filename=`grade-sheet-${new Date().toISOString().slice(0,10)}.pdf`;
-    if(window.showSaveFilePicker){
-      const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'ملف PDF',accept:{'application/pdf':['.pdf']}}]});
-      const writable=await handle.createWritable(); await writable.write(blob); await writable.close();
-    }else{
-      const url=URL.createObjectURL(blob),link=document.createElement('a');
-      link.href=url; link.download=filename; link.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),1500);
-    }
-    gradeSheetStatus.textContent='تم تجهيز كشف الدرجات PDF.';
-    showToast('تم تصدير كشف الدرجات PDF بنجاح.');
+    showPdfPreview(blob, 'كشف الدرجات PDF');
+    gradeSheetStatus.textContent='تم عرض كشف الدرجات داخل التطبيق.';
   }catch(error){
-    if(error?.name==='AbortError')gradeSheetStatus.textContent='تم إلغاء حفظ ملف PDF.';
-    else{gradeSheetStatus.textContent='تعذر إنشاء ملف PDF. حاول مرة أخرى.';showToast('تعذر تصدير كشف الدرجات PDF.');}
+    gradeSheetStatus.textContent='تعذر إنشاء ملف PDF. حاول مرة أخرى.';
+    showToast('تعذر تصدير كشف الدرجات PDF.');
   }finally{
     gradeSheetPrintButton.disabled=false; gradeSheetPrintButton.textContent=originalText;
   }
@@ -3753,24 +3736,11 @@ async function createAnalysisPdf(a) {
 
 async function exportAnalysisPdf() {
   if (!results.length) { showToast('لا توجد أوراق مصححة لتحليلها.'); return; }
-  armPdfReturnRecovery();
   try {
     const blob = await createAnalysisPdf(computeAnalysis());
-    const filename = `results-analysis-${new Date().toISOString().slice(0, 10)}.pdf`;
-    if (window.showSaveFilePicker) {
-      const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'ملف PDF', accept: { 'application/pdf': ['.pdf'] } }] });
-      const writable = await handle.createWritable();
-      await writable.write(blob); await writable.close();
-      showToast('تم حفظ ملف PDF بنجاح.');
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = filename; link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('تم تنزيل ملف PDF تلقائيًا.');
+    showPdfPreview(blob, 'تحليل النتائج PDF');
   } catch (error) {
-    if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
+    showToast('تعذر إنشاء ملف PDF. حاول مرة أخرى.');
   }
 }
 
