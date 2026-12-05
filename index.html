@@ -2547,13 +2547,51 @@ async function exportResultsPdf() {
       showToast('تم حفظ ملف PDF بنجاح.');
       return;
     }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('تم تنزيل ملف PDF تلقائيًا.');
+    const downloadBlob = () => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('تم تنزيل ملف PDF تلقائيًا.');
+    };
+    // في تطبيق الشاشة الرئيسية: نستخدم نافذة المشاركة بدل عارض PDF الكامل حتى لا يتغير حجم الصفحة.
+    let shareFile = null;
+    try {
+      const f = new File([blob], filename, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) shareFile = f;
+    } catch (_) {}
+    if (!shareFile) { downloadBlob(); return; }
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--surface,#fff);border-radius:16px;padding:20px;width:min(100%,320px);text-align:center;display:grid;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);';
+    const msg = document.createElement('strong');
+    msg.textContent = 'ملف PDF جاهز';
+    const mkBtn = (label, primary) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      b.style.cssText = 'font:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:12px;border:1.5px solid var(--green,#1f7a4d);cursor:pointer;' + (primary ? 'background:var(--green-dark,#165c3a);color:#fff;' : 'background:transparent;color:var(--green-dark,#165c3a);');
+      return b;
+    };
+    const saveBtn = mkBtn('حفظ / مشاركة', true);
+    const closeBtn = mkBtn('إغلاق', false);
+    saveBtn.addEventListener('click', async () => {
+      try {
+        await navigator.share({ files: [shareFile], title: filename });
+        overlay.remove();
+        showToast('تم إرسال ملف PDF.');
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        overlay.remove();
+        downloadBlob();
+      }
+    });
+    closeBtn.addEventListener('click', () => overlay.remove());
+    box.append(msg, saveBtn, closeBtn);
+    overlay.append(box);
+    document.body.append(overlay);
   } catch (error) {
     if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
   }
