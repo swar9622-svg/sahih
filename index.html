@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=0.85, minimum-scale=0.85, maximum-scale=0.85, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#117463" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -2478,6 +2478,7 @@ function pdfEscape(value) {
 }
 
 async function createResultsPdf() {
+  pdfPreviewPages = [];
   const objects = [];
   const addObject = content => { objects.push(content); return objects.length; };
   const fontObject = addObject('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
@@ -2486,6 +2487,7 @@ async function createResultsPdf() {
   for (let index = 0; index < ordered.length; index++) {
     const result = ordered[index];
     const composed = await composePdfPage(result);
+    pdfPreviewPages.push(composed.bytes);
     const imageObject = addObject({ dict: `<< /Type /XObject /Subtype /Image /Width ${composed.width} /Height ${composed.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${composed.bytes.length} >>`, bytes: composed.bytes });
     // مقياس PDF نقطتان لكل بكسل؛ النسبة تبقى مطابقة تمامًا للصورة الأصلية.
     const pageWidth = composed.width / 2;
@@ -2528,6 +2530,85 @@ async function createResultsPdf() {
   return new Blob(chunks, { type: 'application/pdf' });
 }
 
+let pdfPreviewPages = [];
+function presentPdf(blob, filename) {
+  const previews = pdfPreviewPages; pdfPreviewPages = [];
+  const downloadBlob = () => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('تم تنزيل ملف PDF تلقائيًا.');
+  };
+  // نستخدم نافذة المشاركة بدل عارض PDF الكامل حتى لا يتغير حجم الصفحة؛ وعند عدم توفرها نعود للتنزيل المعتاد.
+  let shareFile = null;
+  try {
+    const f = new File([blob], filename, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) shareFile = f;
+  } catch (_) {}
+  if (!shareFile) { downloadBlob(); return; }
+  const urls = [];
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px;';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:var(--surface,#fff);border-radius:16px;padding:20px;width:min(100%,320px);text-align:center;display:grid;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);';
+  const msg = document.createElement('strong');
+  msg.textContent = 'ملف PDF جاهز';
+  const mkBtn = (label, primary) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'font:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:12px;border:1.5px solid var(--green,#1f7a4d);cursor:pointer;' + (primary ? 'background:var(--green-dark,#165c3a);color:#fff;' : 'background:transparent;color:var(--green-dark,#165c3a);');
+    return b;
+  };
+  const close = () => { overlay.remove(); urls.forEach(u => URL.revokeObjectURL(u)); };
+  const share = async () => {
+    try {
+      await navigator.share({ files: [shareFile], title: filename });
+      close();
+      showToast('تم إرسال ملف PDF.');
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      close();
+      downloadBlob();
+    }
+  };
+  const previewBtn = mkBtn('معاينة', false);
+  const saveBtn = mkBtn('حفظ / مشاركة', true);
+  const closeBtn = mkBtn('إغلاق', false);
+  saveBtn.addEventListener('click', share);
+  closeBtn.addEventListener('click', close);
+  previewBtn.addEventListener('click', () => {
+    const view = document.createElement('div');
+    view.style.cssText = 'position:fixed;inset:0;z-index:310;display:flex;flex-direction:column;background:#2b3430;';
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:10px;justify-content:center;padding:10px 12px calc(10px) 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--surface,#fff);';
+    const back = mkBtn('إغلاق المعاينة', false); back.style.flex = '1';
+    const save2 = mkBtn('حفظ / مشاركة', true); save2.style.flex = '1';
+    back.addEventListener('click', () => view.remove());
+    save2.addEventListener('click', share);
+    bar.append(back, save2);
+    const scroller = document.createElement('div');
+    scroller.style.cssText = 'flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:10px;align-items:center;';
+    previews.forEach((bytes, i) => {
+      const u = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); urls.push(u);
+      const img = document.createElement('img');
+      img.src = u; img.alt = 'صفحة ' + (i + 1);
+      img.style.cssText = 'width:100%;max-width:760px;height:auto;background:#fff;border-radius:6px;flex:none;';
+      let big = false;
+      img.addEventListener('click', () => { big = !big; img.style.width = big ? '200%' : '100%'; img.style.maxWidth = big ? 'none' : '760px'; img.style.alignSelf = big ? 'flex-start' : 'center'; });
+      scroller.append(img);
+    });
+    view.append(bar, scroller);
+    overlay.append(view);
+  });
+  box.append(msg);
+  if (previews.length) box.append(previewBtn);
+  box.append(saveBtn, closeBtn);
+  overlay.append(box);
+  document.body.append(overlay);
+}
 async function exportResultsPdf() {
   if (!results.length) {
     showToast('لا توجد أوراق مصححة لتصديرها.');
@@ -2547,51 +2628,7 @@ async function exportResultsPdf() {
       showToast('تم حفظ ملف PDF بنجاح.');
       return;
     }
-    const downloadBlob = () => {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('تم تنزيل ملف PDF تلقائيًا.');
-    };
-    // في تطبيق الشاشة الرئيسية: نستخدم نافذة المشاركة بدل عارض PDF الكامل حتى لا يتغير حجم الصفحة.
-    let shareFile = null;
-    try {
-      const f = new File([blob], filename, { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) shareFile = f;
-    } catch (_) {}
-    if (!shareFile) { downloadBlob(); return; }
-    const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px;';
-    const box = document.createElement('div');
-    box.style.cssText = 'background:var(--surface,#fff);border-radius:16px;padding:20px;width:min(100%,320px);text-align:center;display:grid;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);';
-    const msg = document.createElement('strong');
-    msg.textContent = 'ملف PDF جاهز';
-    const mkBtn = (label, primary) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.textContent = label;
-      b.style.cssText = 'font:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:12px;border:1.5px solid var(--green,#1f7a4d);cursor:pointer;' + (primary ? 'background:var(--green-dark,#165c3a);color:#fff;' : 'background:transparent;color:var(--green-dark,#165c3a);');
-      return b;
-    };
-    const saveBtn = mkBtn('حفظ / مشاركة', true);
-    const closeBtn = mkBtn('إغلاق', false);
-    saveBtn.addEventListener('click', async () => {
-      try {
-        await navigator.share({ files: [shareFile], title: filename });
-        overlay.remove();
-        showToast('تم إرسال ملف PDF.');
-      } catch (err) {
-        if (err?.name === 'AbortError') return;
-        overlay.remove();
-        downloadBlob();
-      }
-    });
-    closeBtn.addEventListener('click', () => overlay.remove());
-    box.append(msg, saveBtn, closeBtn);
-    overlay.append(box);
-    document.body.append(overlay);
+    presentPdf(blob, filename);
   } catch (error) {
     if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
   }
@@ -3539,12 +3576,14 @@ async function composeGradeSheetPages(){
   return pages;
 }
 async function createGradeSheetPdf(){
+  pdfPreviewPages=[];
   const pages=await composeGradeSheetPages(),objects=[];
   const addObject=content=>{objects.push(content);return objects.length;};
   const refs=[];
   pages.forEach((canvas,index)=>{
     const binary=atob(canvas.toDataURL('image/jpeg',0.94).split(',')[1]),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    pdfPreviewPages.push(bytes);
     const imageObject=addObject({dict:`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`,bytes});
     const pw=canvas.width/2,ph=canvas.height/2;
     const contentBytes=new TextEncoder().encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im${index+1} Do Q`);
@@ -3588,9 +3627,7 @@ async function exportGradeSheetPdf(){
       const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'ملف PDF',accept:{'application/pdf':['.pdf']}}]});
       const writable=await handle.createWritable(); await writable.write(blob); await writable.close();
     }else{
-      const url=URL.createObjectURL(blob),link=document.createElement('a');
-      link.href=url; link.download=filename; link.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+      presentPdf(blob,filename);
     }
     gradeSheetStatus.textContent='تم تجهيز كشف الدرجات PDF.';
     showToast('تم تصدير كشف الدرجات PDF بنجاح.');
