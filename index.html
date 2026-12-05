@@ -1873,7 +1873,6 @@ let stableFrameCount = 0;
 let autoTriggered = false;
 let busy = false;
 let livePaused = false, needsNewSheet = false, liveOpen = null;
-let liveAutoKept = false;
 let toastTimer = 0;
 
 const CAPTURE_ACCURACY = {
@@ -2010,7 +2009,7 @@ async function renderLive() {
   const r = liveOpen; if (!r) return;
   const grade = gradeAnswers(r.answers, r.answerKey), sc = scoreOf(grade);
   liveCard.innerHTML = `<div class="live-top"><div class="live-score">${formatScore(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
-  const img = document.createElement('img'); img.className = 'live-img'; img.alt = 'الورقة بعد التصحيح';
+  const img = document.createElement('img'); img.className = 'live-img'; img.alt = '';
   liveCard.append(img);
   if (grade.review) {
     const list = createReviewGrid(r);
@@ -2048,9 +2047,12 @@ async function renderLive() {
   });
   actions.append(keepButton, retakeButton);
   liveCard.append(actions);
-  annotateResult(r).then(c => { img.src = c.toDataURL('image/jpeg', 0.8); }).catch(() => {});
+  return annotateResult(r).then(async c => {
+    img.src = c.toDataURL('image/jpeg', 0.8);
+    try { await img.decode(); } catch (e) {}
+  }).catch(() => {});
 }
-function showLiveResult(result) { liveOpen = result; liveEl.hidden = false; renderLive(); }
+function showLiveResult(result) { liveOpen = result; renderLive().then(() => { if (liveOpen === result) liveEl.hidden = false; }); }
 function closeLive() {
   liveEl.hidden = true; liveOpen = null; livePaused = false; needsNewSheet = true; resetCaptureStability();
   if (activeStream) cameraStatus.textContent = 'ضع الورقة التالية…';
@@ -2919,11 +2921,7 @@ function captureFromCamera(stableFrame) {
   clearTimeout(cameraTimer);
   processSource(canvas, true).then(rejection => {
     const resume = () => { if (!liveOpen) { livePaused = false; needsNewSheet = false; resetCaptureStability(); } };
-    if (!rejection) {
-      if (liveAutoKept) { liveAutoKept = false; livePaused = false; needsNewSheet = true; resetCaptureStability(); }
-      else resume();
-      return;
-    }
+    if (!rejection) { resume(); return; }
     // تبقى رسالة الرفض ظاهرة قليلًا قبل أن تعود الكاميرا للالتقاط.
     cameraStatus.textContent = rejection;
     showToast(rejection);
@@ -2982,11 +2980,7 @@ async function processSource(source, live = false) {
     renderResults();
     scheduleAutoSave();
     hideMessage();
-    if (live && activeStream) {
-      // تُعتمد الورقة تلقائيًا دون نافذة؛ وإن احتاجت مراجعة يدوية تظهر النافذة كما كانت.
-      if (gradeAnswers(results[0].answers, results[0].answerKey).review) showLiveResult(results[0]);
-      else liveAutoKept = true;
-    }
+    if (live && activeStream) showLiveResult(results[0]);
     else resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     if (error?.rejected) { showMessage(error.message, 'error'); return error.message; }
