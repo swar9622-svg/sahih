@@ -3735,6 +3735,7 @@ async function composeAnalysisPages(a) {
 }
 
 async function createAnalysisPdf(a) {
+  pdfPreviewPages = [];
   const pages = await composeAnalysisPages(a);
   const objects = [];
   const addObject = content => { objects.push(content); return objects.length; };
@@ -3743,6 +3744,7 @@ async function createAnalysisPdf(a) {
   pages.forEach((c, index) => {
     const b = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]), bytes = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
+    pdfPreviewPages.push(bytes);
     const imageObject = addObject({ dict: `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes });
     const pw = c.width / 2, ph = c.height / 2;
     const pageBytes = new TextEncoder().encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im${index + 1} Do Q`);
@@ -3792,11 +3794,7 @@ async function exportAnalysisPdf() {
       showToast('تم حفظ ملف PDF بنجاح.');
       return;
     }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = filename; link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('تم تنزيل ملف PDF تلقائيًا.');
+    presentPdf(blob, filename);
   } catch (error) {
     if (error?.name !== 'AbortError') showToast('تعذر حفظ ملف PDF. حاول مرة أخرى.');
   }
