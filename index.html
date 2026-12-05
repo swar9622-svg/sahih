@@ -160,6 +160,7 @@ h1 em { color: var(--green); font-style: normal; }
 .answer-column + .answer-column { border-right: 2px solid #b9c5bd; }
 .answer-cell { min-width: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px; border-bottom: 1px solid #e3e8e3; }
 .answer-cell.needs-review, .answer-cell.is-flagged { background: #fff4dc; }
+.answer-cell.auto-resolved { box-shadow: inset 0 0 0 3px #1a73e8; border-radius: 7px; }
 .answer-cell.is-right { background: #e9f6ee; }
 .answer-cell.is-wrong { background: #fdebe6; }
 .answer-q { flex: 0 0 30px; color: var(--ink); font-size: 19px; font-weight: 850; text-align: center; }
@@ -1934,7 +1935,7 @@ function scoreOf(grade) {
   return { value, max };
 }
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-async function annotateResult(result) {
+async function annotateResult(result, opts = {}) {
   const img = await loadImg(result.preview);
   const imageWidth = result.imageWidth || PAGE_W;
   const imageHeight = result.imageHeight || PAGE_H;
@@ -1960,6 +1961,11 @@ async function annotateResult(result) {
     else if (row.answer === key) { kind = 'ok'; color = GREEN; ring(row.answer, GREEN, 6); }
     else { kind = 'no'; color = RED; ring(row.answer, RED, 6); ring(key, GREEN, 4.5, [5, 4]); }
     if (row.flagged && Number.isInteger(row.answer)) ring(row.answer, AMBER, 3.5, [3, 3]);
+    if (opts.highlightAuto && row.autoResolved) {
+      const x1 = Math.min(...q.xs.map((_, o) => px(o))) - R * 1.7, x2 = cx + s * 2.2;
+      g.save(); g.setLineDash([]); g.lineWidth = 5; g.strokeStyle = '#1a73e8';
+      g.strokeRect(x1, baseY - R * 1.6, x2 - x1, R * 3.2); g.restore();
+    }
     g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 6; g.beginPath();
     if (kind === 'ok') { g.moveTo(cx - s, y); g.lineTo(cx - s * 0.2, y + s * 0.8); g.lineTo(cx + s, y - s * 0.8); g.stroke(); }
     else if (kind === 'no') { g.moveTo(cx - s, y - s); g.lineTo(cx + s, y + s); g.moveTo(cx + s, y - s); g.lineTo(cx - s, y + s); g.stroke(); }
@@ -2014,6 +2020,7 @@ function reclassifyLive(r, autoPick, autoMax) {
     if (old.manualSet) return old; // لا نلغي تعديلاتك اليدوية
     const row = { ...fresh[i], requiresReview: fresh[i].status === 'review' || fresh[i].status === 'ambiguous' };
     if (old.wasReview || old.requiresReview || old.flagged) row.wasReview = true;
+    row.autoResolved = autoPick && !row.requiresReview && !!(old.wasReview || old.requiresReview);
     return row;
   });
   renderResults(); renderLive();
@@ -2078,7 +2085,7 @@ async function renderLive() {
   actions.append(keepButton, retakeButton);
   liveCard.append(actions);
   // نعرض لوحة الرسم نفسها مباشرة بدل ترميزها إلى JPEG ثم فك ترميزها، فتظهر الصورة أسرع.
-  annotateResult(r).then(c => { c.className = 'live-img'; c.style.aspectRatio = ''; img.replaceWith(c); }).catch(() => {});
+  annotateResult(r, { highlightAuto: true }).then(c => { c.className = 'live-img'; c.style.aspectRatio = ''; img.replaceWith(c); }).catch(() => {});
 }
 function showLiveResult(result) { liveOpen = result; liveEl.hidden = false; renderLive(); }
 function closeLive() {
@@ -3023,7 +3030,7 @@ function createAnswerCell(result, row, index, key) {
   const cell = document.createElement('div');
   const isCorrect = !row.requiresReview && row.answer !== null && row.answer === key[index];
   const isWrong = !row.requiresReview && row.answer !== null && row.answer !== key[index];
-  cell.className = `answer-cell${row.requiresReview ? ' needs-review' : ''}${row.flagged ? ' is-flagged' : ''}${isCorrect ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}`;
+  cell.className = `answer-cell${row.autoResolved ? ' auto-resolved' : ''}${row.requiresReview ? ' needs-review' : ''}${row.flagged ? ' is-flagged' : ''}${isCorrect ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}`;
   const question = document.createElement('span');
   question.className = 'answer-q';
   question.textContent = arabicNumber.format(index + 1);
