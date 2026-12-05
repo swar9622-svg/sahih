@@ -1582,10 +1582,10 @@ function syncAutoPickMax() {
 }
 document.getElementById('autoPickDarkest')?.addEventListener('change', syncAutoPickMax);
 
-function classifyRows(scores) {
-  const autoPick = !!document.getElementById('autoPickDarkest')?.checked;
-  const autoMax = autoPick && !!document.getElementById('autoPickMax')?.checked;
-  const rows = autoPick && scores?.auto ? scores.auto : scores;
+function classifyRows(scores, force) {
+  const autoPick = force ? !!force.autoPick : !!document.getElementById('autoPickDarkest')?.checked;
+  const autoMax = autoPick && (force ? !!force.autoMax : !!document.getElementById('autoPickMax')?.checked);
+  const rows = autoPick && scores?.auto ? scores.auto : (scores?.legacy || scores);
   return rows.map((row, questionIndex) => {
     const ranked = row.map((score, index) => ({ score, index })).sort((a, b) => b.score - a.score);
     const [best, second] = ranked;
@@ -1788,10 +1788,11 @@ async function processImageSource(source, format = {}) {
     }));
     const scores = sampleBubbles(rectified, scanQuestions, {
       refine: !layout.legacy,
-      autoPick: !!document.getElementById('autoPickDarkest')?.checked,
+      autoPick: true,
     });
   return {
     answers: classifyRows(scores),
+    allScores: scores,
     preview: makePreview(rectified),
     markerCount: detection.candidates.length,
     gridCalibrated,
@@ -2001,7 +2002,20 @@ function applyManual(result, q, value) {
   const a = result.answers[q]; if (!a) return;
   if (a.requiresReview || a.flagged) a.wasReview = true;
   a.flagged = false;
-  a.answer = value; a.requiresReview = false; a.status = value === null ? 'blank' : 'manual';
+  a.answer = value; a.requiresReview = false; a.status = value === null ? 'blank' : 'manual'; a.manualSet = true;
+  renderResults(); renderLive();
+  scheduleAutoSave();
+}
+function reclassifyLive(r, autoPick, autoMax) {
+  if (!r.allScores) return;
+  r.reviewAuto = autoPick; r.reviewMax = autoMax; r.reviewAutoUsed = true;
+  const fresh = classifyRows(r.allScores, { autoPick, autoMax });
+  r.answers = r.answers.map((old, i) => {
+    if (old.manualSet) return old; // لا نلغي تعديلاتك اليدوية
+    const row = { ...fresh[i], requiresReview: fresh[i].status === 'review' || fresh[i].status === 'ambiguous' };
+    if (old.wasReview || old.requiresReview || old.flagged) row.wasReview = true;
+    return row;
+  });
   renderResults(); renderLive();
   scheduleAutoSave();
 }
@@ -2012,7 +2026,7 @@ async function renderLive() {
   const img = document.createElement('img'); img.className = 'live-img'; img.alt = '';
   if (r.imageWidth && r.imageHeight) img.style.aspectRatio = `${r.imageWidth} / ${r.imageHeight}`;
   liveCard.append(img);
-  if (grade.review) {
+  if (grade.review || r.reviewAutoUsed) {
     const list = createReviewGrid(r);
     list.addEventListener('change', event => {
       const select = event.target.closest('.answer-select');
@@ -2020,6 +2034,21 @@ async function renderLive() {
       applyManual(r, Number(select.dataset.question), select.value === '' ? null : Number(select.value));
     });
     liveCard.append(list);
+    if (r.allScores) {
+      const autoOn = r.reviewAuto ?? !!document.getElementById('autoPickDarkest')?.checked;
+      const maxOn = autoOn && (r.reviewMax ?? !!document.getElementById('autoPickMax')?.checked);
+      const row = document.createElement('div');
+      row.className = 'auto-pick-row';
+      row.innerHTML = `<label class="bw-toggle"><input type="checkbox" class="live-auto" ${autoOn ? 'checked' : ''} /> <span>اعتماد الأغمق تلقائيًا</span></label><label class="bw-toggle" style="opacity:${autoOn ? 1 : .45}"><input type="checkbox" class="live-max" ${maxOn ? 'checked' : ''} ${autoOn ? '' : 'disabled'} /> <span>الأقصى</span></label>`;
+      row.style.marginTop = '10px';
+      row.addEventListener('click', e => e.stopPropagation());
+      row.addEventListener('change', () => {
+        const auto = row.querySelector('.live-auto').checked;
+        const max = auto && row.querySelector('.live-max').checked;
+        reclassifyLive(r, auto, max);
+      });
+      liveCard.append(row);
+    }
   }
   const actions = document.createElement('div');
   actions.className = 'live-actions';
@@ -2975,7 +3004,7 @@ async function processSource(source, live = false) {
       ...row,
       requiresReview: row.status === 'review' || row.status === 'ambiguous',
     }));
-    results.unshift({ id: nextResultId++, answers, preview: result.preview, imageWidth: result.imageWidth, imageHeight: result.imageHeight, answerKey: scanAnswerKey, format: scanFormat, questions: result.questions, scanScale: result.scanScale });
+    results.unshift({ id: nextResultId++, answers, allScores: result.allScores, preview: result.preview, imageWidth: result.imageWidth, imageHeight: result.imageHeight, answerKey: scanAnswerKey, format: scanFormat, questions: result.questions, scanScale: result.scanScale });
     renderResults();
     scheduleAutoSave();
     hideMessage();
