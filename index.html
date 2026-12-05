@@ -486,7 +486,7 @@ h1 { font-size: clamp(32px, 5.2vw, 48px); margin: 10px 0 8px; }
 .scan-panel .camera-stage[hidden] { display: none; }
 .auto-pick-row { display: grid; grid-template-columns: 1.8fr .9fr; align-items: stretch; gap: 8px; margin: 0 0 12px; }
 .result-body .answer-review .auto-pick-row { grid-column: 1 / -1; margin: 8px; }
-.edit-panel .auto-pick-row { margin: 10px 0 0; }
+.edit-panel .auto-pick-row, .edit-panel .live-actions { margin: 10px 0 0; }
 .live-card .auto-pick-row { margin: 10px 0 0; }
 .auto-pick-row .bw-toggle { width: 100%; height: 38px; min-height: 38px; margin: 0; padding: 0 8px; white-space: nowrap; }
 .result-stats .stat.is-correct { background: #edf7f0; border-color: #d1e7d8; }
@@ -2033,52 +2033,65 @@ function reclassifyLive(r, autoPick, autoMax) {
   renderResults(); renderLive();
   scheduleAutoSave();
 }
-// صف الخيارين («اعتماد الأغمق تلقائيًا» + «الأقصى») ويُستدعى onChange(auto, max) عند التغيير.
-function createAutoToggles(r, onChange) {
-  const autoOn = r.reviewAuto ?? !!document.getElementById('autoPickDarkest')?.checked;
-  const maxOn = autoOn && (r.reviewMax ?? !!document.getElementById('autoPickMax')?.checked);
+// صف الخيارين «اعتماد الأغمق تلقائيًا» + «الأقصى». state = { auto, max }
+function createAutoToggles(state, onChange) {
   const row = document.createElement('div');
   row.className = 'auto-pick-row review-autopick';
-  row.innerHTML = `<label class="bw-toggle"><input type="checkbox" class="live-auto" ${autoOn ? 'checked' : ''} /> <span>اعتماد الأغمق تلقائيًا</span></label><label class="bw-toggle" style="opacity:${autoOn ? 1 : .45}"><input type="checkbox" class="live-max" ${maxOn ? 'checked' : ''} ${autoOn ? '' : 'disabled'} /> <span>الأقصى</span></label>`;
+  row.innerHTML = `<label class="bw-toggle"><input type="checkbox" class="live-auto" ${state.auto ? 'checked' : ''} /> <span>اعتماد الأغمق تلقائيًا</span></label><label class="bw-toggle live-max-label" style="opacity:${state.auto ? 1 : .45}"><input type="checkbox" class="live-max" ${state.auto && state.max ? 'checked' : ''} ${state.auto ? '' : 'disabled'} /> <span>الأقصى</span></label>`;
+  const autoBox = row.querySelector('.live-auto'), maxBox = row.querySelector('.live-max'), maxLabel = row.querySelector('.live-max-label');
   row.addEventListener('click', e => e.stopPropagation());
   row.addEventListener('change', () => {
-    const auto = row.querySelector('.live-auto').checked;
-    onChange(auto, auto && row.querySelector('.live-max').checked);
+    maxBox.disabled = !autoBox.checked;
+    if (!autoBox.checked) maxBox.checked = false;
+    maxLabel.style.opacity = autoBox.checked ? '1' : '.45';
+    onChange(autoBox.checked, autoBox.checked && maxBox.checked);
   });
   return row;
 }
-// معاينة قبل الاعتماد: الصورة بعد إعادة التصحيح مع زرّي «اعتماد» و«عدم الاعتماد».
-function openAutoPreview(r, autoPick, autoMax) {
+const autoStateOf = r => {
+  const auto = r.reviewAuto ?? !!document.getElementById('autoPickDarkest')?.checked;
+  return { auto, max: auto && (r.reviewMax ?? !!document.getElementById('autoPickMax')?.checked) };
+};
+// بطاقة المراجعة: صورة كبيرة + الخيارين + «حفظ واعتماد» أو «إلغاء» (ترجع كما كانت).
+function openAutoPreview(r, auto0, max0) {
   if (!r.allScores) return;
-  const proposed = proposeAuto(r, autoPick, autoMax);
-  const shadow = { ...r, answers: proposed };
-  const grade = gradeAnswers(proposed, r.answerKey), sc = scoreOf(grade);
+  const state = { auto: auto0, max: max0 };
+  let proposed = r.answers;
   const overlay = document.createElement('div');
   overlay.className = 'live-result';
   const card = document.createElement('div');
   card.className = 'live-card';
-  card.innerHTML = `<div class="live-top"><div class="live-score">${formatScore(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
-  const img = document.createElement('img'); img.className = 'live-img'; img.alt = '';
-  if (r.imageWidth && r.imageHeight) img.style.aspectRatio = `${r.imageWidth} / ${r.imageHeight}`;
-  card.append(img);
+  const head = document.createElement('div');
+  const imgBox = document.createElement('div');
+  const refresh = () => {
+    proposed = proposeAuto(r, state.auto, state.max);
+    const grade = gradeAnswers(proposed, r.answerKey), sc = scoreOf(grade);
+    head.innerHTML = `<div class="live-top"><div class="live-score">${formatScore(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
+    annotateResult({ ...r, answers: proposed }, { highlightAuto: true }).then(c => {
+      c.className = 'live-img'; c.style.aspectRatio = ''; c.style.maxHeight = '62vh';
+      imgBox.replaceChildren(c);
+    }).catch(() => {});
+  };
+  const toggles = createAutoToggles(state, (auto, max) => { state.auto = auto; state.max = max; refresh(); });
+  toggles.style.margin = '10px 0 0';
   const actions = document.createElement('div');
   actions.className = 'live-actions';
-  const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'اعتماد';
-  const no = document.createElement('button'); no.type = 'button'; no.className = 'live-retake'; no.textContent = 'عدم الاعتماد';
+  const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'حفظ واعتماد';
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'live-retake'; no.textContent = 'إلغاء';
   ok.addEventListener('click', e => {
     e.stopPropagation();
-    r.reviewAuto = autoPick; r.reviewMax = autoMax; r.reviewAutoUsed = true;
+    r.reviewAuto = state.auto; r.reviewMax = state.max; r.reviewAutoUsed = true;
     r.answers = proposed;
     overlay.remove(); renderResults(); scheduleAutoSave();
   });
   const cancel = e => { e.stopPropagation(); overlay.remove(); renderResults(); };
   no.addEventListener('click', cancel);
-  overlay.addEventListener('click', e => { if (!e.target.closest('button')) cancel(e); });
+  overlay.addEventListener('click', e => { if (!e.target.closest('.live-card')) cancel(e); });
   actions.append(ok, no);
-  card.append(actions);
+  card.append(head, imgBox, toggles, actions);
   overlay.append(card);
   document.body.append(overlay);
-  annotateResult(shadow, { highlightAuto: true }).then(c => { c.className = 'live-img'; c.style.aspectRatio = ''; img.replaceWith(c); }).catch(() => {});
+  refresh();
 }
 async function renderLive() {
   const r = liveOpen; if (!r) return;
@@ -2095,7 +2108,7 @@ async function renderLive() {
       applyManual(r, Number(select.dataset.question), select.value === '' ? null : Number(select.value));
     });
     liveCard.append(list);
-    if (r.allScores) liveCard.append(createAutoToggles(r, (auto, max) => reclassifyLive(r, auto, max)));
+    if (r.allScores) liveCard.append(createAutoToggles(autoStateOf(r), (auto, max) => reclassifyLive(r, auto, max)));
   }
   const actions = document.createElement('div');
   actions.className = 'live-actions';
@@ -3164,6 +3177,14 @@ function makeNameStrip(src, body){
 }
 
 const editingResults = new WeakSet();
+const editBackups = new WeakMap();
+function finishEditing(result, restore) {
+  const b = editBackups.get(result);
+  if (restore && b) { result.answers = b.answers; result.reviewAuto = b.reviewAuto; result.reviewMax = b.reviewMax; result.reviewAutoUsed = b.reviewAutoUsed; }
+  editBackups.delete(result);
+  editingResults.delete(result);
+  if (b) scheduleAutoSave();
+}
 
 function renderResults() {
   resultsSection.hidden = results.length === 0;
@@ -3197,8 +3218,8 @@ function renderResults() {
     editButton.setAttribute('aria-expanded', String(editing));
     editButton.textContent = editing ? 'إغلاق' : '✎ تعديل';
     editButton.addEventListener('click', () => {
-      if (editing) editingResults.delete(result);
-      else editingResults.add(result);
+      if (editing) finishEditing(result, false);
+      else { editBackups.delete(result); editingResults.add(result); }
       renderResults();
       resultsList.querySelector(`.edit-result[data-result-id="${result.id}"]`)?.focus({ preventScroll: true });
     });
@@ -3258,9 +3279,9 @@ function renderResults() {
       makeNameStrip(preview.src, body);
     }).catch(() => makeNameStrip(preview.src, body));
     body.append(preview);
-    if ((grade.review || result.reviewAutoUsed) && !editing) {
+    if (grade.review && !editing) {
       const reviewGrid = createReviewGrid(result);
-      if (result.allScores) reviewGrid.append(createAutoToggles(result, (auto, max) => openAutoPreview(result, auto, max)));
+      if (result.allScores) reviewGrid.append(createAutoToggles(autoStateOf(result), (auto, max) => openAutoPreview(result, auto, max)));
       body.append(reviewGrid);
     }
 
@@ -3276,9 +3297,24 @@ function renderResults() {
       sheet.height = result.imageHeight || PAGE_H;
       sheet.src = result.preview;
       sheet.addEventListener('click', () => openResultZoom(sheet.src));
-      annotateResult(result).then(c => { sheet.src = c.toDataURL('image/jpeg', 0.9); }).catch(() => {});
+      annotateResult(result, { highlightAuto: true }).then(c => { sheet.src = c.toDataURL('image/jpeg', 0.9); }).catch(() => {});
       panel.append(sheet, createAnswerGrid(result, () => true));
-      if (result.allScores) panel.append(createAutoToggles(result, (auto, max) => openAutoPreview(result, auto, max)));
+      if (result.allScores) {
+        panel.append(createAutoToggles(autoStateOf(result), (auto, max) => {
+          if (!editBackups.has(result)) editBackups.set(result, { answers: JSON.parse(JSON.stringify(result.answers)), reviewAuto: result.reviewAuto, reviewMax: result.reviewMax, reviewAutoUsed: result.reviewAutoUsed });
+          result.reviewAuto = auto; result.reviewMax = max; result.reviewAutoUsed = true;
+          result.answers = proposeAuto(result, auto, max);
+          renderResults();
+        }));
+        const bar = document.createElement('div');
+        bar.className = 'live-actions';
+        const save = document.createElement('button'); save.type = 'button'; save.textContent = 'حفظ';
+        const undo = document.createElement('button'); undo.type = 'button'; undo.className = 'live-retake'; undo.textContent = 'إلغاء';
+        save.addEventListener('click', () => { finishEditing(result, false); renderResults(); });
+        undo.addEventListener('click', () => { finishEditing(result, true); renderResults(); });
+        bar.append(save, undo);
+        panel.append(bar);
+      }
       card.append(panel);
     }
     if (editing) {
@@ -3287,7 +3323,7 @@ function renderResults() {
         const target = event.target;
         const blankSurface = target === card || target === top || target === copy || target === heading || target === controls || target === body || target === stats || target.classList?.contains('edit-panel');
         if (!blankSurface) return;
-        editingResults.delete(result);
+        finishEditing(result, false);
         renderResults();
       });
     }
