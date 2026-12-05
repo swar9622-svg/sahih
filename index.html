@@ -2009,7 +2009,7 @@ async function renderLive() {
   const r = liveOpen; if (!r) return;
   const grade = gradeAnswers(r.answers, r.answerKey), sc = scoreOf(grade);
   liveCard.innerHTML = `<div class="live-top"><div class="live-score">${formatScore(sc.value)} <small>من ${arabicNumber.format(sc.max)}</small></div></div><div class="live-stats"><span style="color:var(--green)">صحيح ${arabicNumber.format(grade.correct)}</span><span style="color:var(--red)">خطأ ${arabicNumber.format(grade.wrong)}</span><span>فارغ ${arabicNumber.format(grade.blank)}</span>${grade.review ? `<span style="color:var(--amber)">مراجعة ${arabicNumber.format(grade.review)}</span>` : ''}</div>`;
-  const img = document.createElement('img'); img.className = 'live-img'; img.alt = '';
+  const img = document.createElement('img'); img.className = 'live-img'; img.alt = 'الورقة بعد التصحيح';
   liveCard.append(img);
   if (grade.review) {
     const list = createReviewGrid(r);
@@ -2047,12 +2047,9 @@ async function renderLive() {
   });
   actions.append(keepButton, retakeButton);
   liveCard.append(actions);
-  return annotateResult(r).then(async c => {
-    img.src = c.toDataURL('image/jpeg', 0.8);
-    try { await img.decode(); } catch (e) {}
-  }).catch(() => {});
+  annotateResult(r).then(c => { img.src = c.toDataURL('image/jpeg', 0.8); }).catch(() => {});
 }
-function showLiveResult(result) { liveOpen = result; renderLive().then(() => { if (liveOpen === result) liveEl.hidden = false; }); }
+function showLiveResult(result) { liveOpen = result; liveEl.hidden = false; renderLive(); }
 function closeLive() {
   liveEl.hidden = true; liveOpen = null; livePaused = false; needsNewSheet = true; resetCaptureStability();
   if (activeStream) cameraStatus.textContent = 'ضع الورقة التالية…';
