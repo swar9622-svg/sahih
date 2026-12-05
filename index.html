@@ -1873,6 +1873,7 @@ let stableFrameCount = 0;
 let autoTriggered = false;
 let busy = false;
 let livePaused = false, needsNewSheet = false, liveOpen = null;
+let liveAutoKept = false;
 let toastTimer = 0;
 
 const CAPTURE_ACCURACY = {
@@ -2918,7 +2919,11 @@ function captureFromCamera(stableFrame) {
   clearTimeout(cameraTimer);
   processSource(canvas, true).then(rejection => {
     const resume = () => { if (!liveOpen) { livePaused = false; needsNewSheet = false; resetCaptureStability(); } };
-    if (!rejection) { resume(); return; }
+    if (!rejection) {
+      if (liveAutoKept) { liveAutoKept = false; livePaused = false; needsNewSheet = true; resetCaptureStability(); }
+      else resume();
+      return;
+    }
     // تبقى رسالة الرفض ظاهرة قليلًا قبل أن تعود الكاميرا للالتقاط.
     cameraStatus.textContent = rejection;
     showToast(rejection);
@@ -2977,7 +2982,11 @@ async function processSource(source, live = false) {
     renderResults();
     scheduleAutoSave();
     hideMessage();
-    if (live && activeStream) showLiveResult(results[0]);
+    if (live && activeStream) {
+      // تُعتمد الورقة تلقائيًا دون نافذة؛ وإن احتاجت مراجعة يدوية تظهر النافذة كما كانت.
+      if (gradeAnswers(results[0].answers, results[0].answerKey).review) showLiveResult(results[0]);
+      else liveAutoKept = true;
+    }
     else resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     if (error?.rejected) { showMessage(error.message, 'error'); return error.message; }
